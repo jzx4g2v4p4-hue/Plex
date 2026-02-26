@@ -1,0 +1,1736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NAPLEX Elite Study</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+<!-- Firebase -->
+<script type="module">
+  import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+  import { getFirestore, collection, doc, setDoc, getDocs, deleteDoc, onSnapshot, updateDoc } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+
+  const firebaseConfig = {
+    apiKey:            "AIzaSyCQVmXNgC5EJondJ642-98yHpVDup1W4Mc",
+    authDomain:        "naplex-623a2.firebaseapp.com",
+    projectId:         "naplex-623a2",
+    storageBucket:     "naplex-623a2.firebasestorage.app",
+    messagingSenderId: "655764378062",
+    appId:             "1:655764378062:web:e3752ed7949f8feecf5b9f"
+  };
+
+  let db = null;
+  try {
+    const app = initializeApp(firebaseConfig);
+    db = getFirestore(app);
+    window._db = db;
+    window._fs = { collection, doc, setDoc, getDocs, deleteDoc, onSnapshot, updateDoc };
+    console.log('Firebase connected');
+    window.dispatchEvent(new Event('firebase-ready'));
+  } catch(e) {
+    console.warn('Firebase not configured — running offline:', e.message);
+    window.dispatchEvent(new Event('firebase-ready'));
+  }
+</script>
+
+<style>
+:root {
+  --bg:       #0d0f14;
+  --surface:  #151820;
+  --card:     #1c2030;
+  --border:   #252a3a;
+  --text:     #e8ecf4;
+  --muted:    #6b7494;
+  --accent:   #5b7cfa;
+  --accent2:  #7c5bfa;
+  --green:    #4ade80;
+  --yellow:   #fbbf24;
+  --red:      #f87171;
+  --orange:   #fb923c;
+  --teal:     #2dd4bf;
+  --pink:     #f472b6;
+  --mono:     'JetBrains Mono', monospace;
+  --sans:     'Syne', sans-serif;
+  --radius:   12px;
+}
+
+/* CLASS COLOR MAP */
+.cls-beta     { --cls-color: #5b7cfa; }
+.cls-ace      { --cls-color: #4ade80; }
+.cls-statin   { --cls-color: #fbbf24; }
+.cls-arb      { --cls-color: #2dd4bf; }
+.cls-ccb      { --cls-color: #fb923c; }
+.cls-antibiotic { --cls-color: #f472b6; }
+.cls-opioid   { --cls-color: #f87171; }
+.cls-benzo    { --cls-color: #a78bfa; }
+.cls-ssri     { --cls-color: #34d399; }
+.cls-other    { --cls-color: #94a3b8; }
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── LAYOUT ── */
+.app { display: flex; height: 100vh; overflow: hidden; }
+
+/* SIDEBAR */
+.sidebar {
+  width: 220px;
+  min-width: 220px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  padding: 24px 0;
+  z-index: 10;
+}
+.logo {
+  padding: 0 20px 24px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+.logo-title {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.logo-sub { font-size: 11px; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 20px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  transition: all 0.15s;
+  border-left: 3px solid transparent;
+  user-select: none;
+}
+.nav-item:hover { color: var(--text); background: rgba(91,124,250,0.06); }
+.nav-item.active { color: var(--accent); border-left-color: var(--accent); background: rgba(91,124,250,0.1); }
+.nav-icon { font-size: 16px; width: 20px; text-align: center; }
+
+.sidebar-stats {
+  margin-top: auto;
+  padding: 16px 20px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  font-family: var(--mono);
+}
+.streak-display {
+  display: flex; align-items: center; gap: 6px;
+  color: var(--yellow); font-weight: 700; font-size: 13px; margin-bottom: 8px;
+}
+.stat-row { display: flex; justify-content: space-between; color: var(--muted); margin-bottom: 4px; }
+.stat-val { color: var(--text); font-weight: 700; }
+
+/* MAIN */
+.main {
+  flex: 1;
+  overflow-y: auto;
+  padding: 32px;
+  position: relative;
+}
+.main::-webkit-scrollbar { width: 6px; }
+.main::-webkit-scrollbar-track { background: transparent; }
+.main::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* PAGE HEADER */
+.page-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 28px;
+}
+.page-title { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; }
+.page-sub { color: var(--muted); font-size: 13px; margin-top: 2px; font-family: var(--mono); }
+
+/* BUTTONS */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 16px; border-radius: 8px; border: none;
+  font-family: var(--sans); font-size: 13px; font-weight: 600;
+  cursor: pointer; transition: all 0.15s; white-space: nowrap;
+}
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: #4a6ef5; transform: translateY(-1px); }
+.btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+.btn-ghost:hover { color: var(--text); border-color: var(--accent); }
+.btn-danger { background: rgba(248,113,113,0.15); color: var(--red); border: 1px solid rgba(248,113,113,0.3); }
+.btn-danger:hover { background: rgba(248,113,113,0.25); }
+.btn-sm { padding: 5px 10px; font-size: 12px; }
+.btn-icon { padding: 6px 10px; }
+
+/* CARDS */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 16px;
+}
+.card-header {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  margin-bottom: 12px;
+}
+.card-title { font-size: 15px; font-weight: 700; }
+.card-meta { font-size: 11px; color: var(--muted); font-family: var(--mono); margin-top: 3px; }
+
+/* CLASS BADGE */
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  font-family: var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border: 1px solid currentColor;
+}
+.cls-badge {
+  color: var(--cls-color, #94a3b8);
+  border-color: var(--cls-color, #94a3b8);
+  background: color-mix(in srgb, var(--cls-color, #94a3b8) 12%, transparent);
+}
+
+/* PROGRESS BAR */
+.progress-bar-wrap { background: var(--border); border-radius: 99px; height: 6px; overflow: hidden; }
+.progress-bar-fill {
+  height: 100%; border-radius: 99px;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  transition: width 0.4s ease;
+}
+
+/* CONFIDENCE DOTS */
+.conf-dots { display: flex; gap: 6px; align-items: center; }
+.conf-dot {
+  width: 28px; height: 28px; border-radius: 50%;
+  border: 2px solid var(--border);
+  cursor: pointer; font-size: 13px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s; color: var(--muted);
+  font-family: var(--mono);
+}
+.conf-dot:hover, .conf-dot.active { border-color: transparent; color: #fff; }
+.conf-dot.c1.active { background: var(--red); }
+.conf-dot.c1:hover { background: rgba(248,113,113,0.3); }
+.conf-dot.c2.active { background: var(--yellow); }
+.conf-dot.c2:hover { background: rgba(251,191,36,0.3); }
+.conf-dot.c3.active { background: var(--green); }
+.conf-dot.c3:hover { background: rgba(74,222,128,0.3); }
+
+/* GRID */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+
+/* FORM ELEMENTS */
+input, textarea, select {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 13px;
+  padding: 8px 12px;
+  width: 100%;
+  outline: none;
+  transition: border-color 0.15s;
+}
+input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+textarea { resize: vertical; min-height: 80px; line-height: 1.5; }
+label { font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 5px; display: block; font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.5px; }
+.form-group { margin-bottom: 14px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+/* MODAL */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 100; padding: 20px;
+  backdrop-filter: blur(4px);
+  animation: fadeIn 0.2s ease;
+}
+.modal {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 28px;
+  width: 100%; max-width: 560px;
+  max-height: 85vh; overflow-y: auto;
+  animation: slideUp 0.2s ease;
+}
+.modal-title { font-size: 18px; font-weight: 800; margin-bottom: 20px; }
+.modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slideUp { from { transform: translateY(16px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+/* FLASHCARD */
+.fc-scene { perspective: 1200px; }
+.fc-card {
+  position: relative; width: 100%; height: 300px;
+  transform-style: preserve-3d; transition: transform 0.5s ease;
+  cursor: pointer;
+}
+.fc-card.flipped { transform: rotateY(180deg); }
+.fc-face {
+  position: absolute; inset: 0;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  backface-visibility: hidden;
+  padding: 28px;
+}
+.fc-face.back { transform: rotateY(180deg); overflow-y: auto; }
+.fc-drug-name { font-size: 28px; font-weight: 800; text-align: center; letter-spacing: -0.5px; }
+.fc-drug-sub { font-size: 13px; color: var(--muted); margin-top: 6px; font-family: var(--mono); }
+.fc-hint { font-size: 11px; color: var(--muted); margin-top: 16px; }
+.fc-back-grid { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fc-back-item { background: var(--bg); border-radius: 8px; padding: 10px; }
+.fc-back-label { font-size: 10px; color: var(--muted); font-family: var(--mono); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+.fc-back-val { font-size: 12px; line-height: 1.4; }
+.bbw-flag {
+  background: rgba(248,113,113,0.15);
+  border: 1px solid rgba(248,113,113,0.4);
+  border-radius: 6px; padding: 6px 10px;
+  font-size: 11px; color: var(--red);
+  font-weight: 700; margin-top: 8px; width: 100%;
+  font-family: var(--mono);
+}
+
+/* STUDY SESSION */
+.session-bar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  display: flex; align-items: center; gap: 16px;
+  margin-bottom: 24px;
+}
+.session-num { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+.session-num span { color: var(--text); font-weight: 700; }
+
+/* STUDY GUIDE */
+.guide-content { line-height: 1.7; font-size: 14px; }
+.guide-content h1 { font-size: 22px; font-weight: 800; margin: 0 0 12px; color: var(--accent); }
+.guide-content h2 { font-size: 17px; font-weight: 700; margin: 20px 0 8px; color: var(--teal); border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+.guide-content h3 { font-size: 14px; font-weight: 700; margin: 14px 0 6px; color: var(--yellow); }
+.guide-content p { margin-bottom: 10px; color: var(--text); }
+.guide-content ul, .guide-content ol { padding-left: 20px; margin-bottom: 10px; }
+.guide-content li { margin-bottom: 4px; color: var(--text); }
+.guide-content strong { color: var(--accent); }
+.guide-content code { background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; font-family: var(--mono); font-size: 12px; color: var(--teal); }
+.guide-content table { width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: 13px; }
+.guide-content th { background: var(--bg); border: 1px solid var(--border); padding: 8px 12px; text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); }
+.guide-content td { border: 1px solid var(--border); padding: 8px 12px; }
+.guide-content blockquote { border-left: 3px solid var(--accent); padding: 8px 16px; background: rgba(91,124,250,0.08); border-radius: 0 8px 8px 0; margin-bottom: 10px; }
+
+/* MULTIPLE CHOICE */
+.mc-option {
+  background: var(--bg);
+  border: 2px solid var(--border);
+  border-radius: 10px; padding: 12px 16px;
+  cursor: pointer; margin-bottom: 10px;
+  font-size: 13px; transition: all 0.15s;
+  display: flex; align-items: flex-start; gap: 10px;
+}
+.mc-option:hover { border-color: var(--accent); background: rgba(91,124,250,0.06); }
+.mc-option.correct { border-color: var(--green); background: rgba(74,222,128,0.1); }
+.mc-option.wrong { border-color: var(--red); background: rgba(248,113,113,0.1); }
+.mc-letter { font-family: var(--mono); font-weight: 700; color: var(--muted); min-width: 20px; }
+
+/* DASHBOARD */
+.metric-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  position: relative; overflow: hidden;
+}
+.metric-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+}
+.metric-val { font-size: 32px; font-weight: 800; letter-spacing: -1px; }
+.metric-label { font-size: 11px; color: var(--muted); font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px; }
+
+/* TOASTS */
+.toast-container { position: fixed; top: 20px; right: 20px; z-index: 200; display: flex; flex-direction: column; gap: 8px; }
+.toast {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 10px; padding: 10px 16px; font-size: 13px;
+  animation: slideIn 0.2s ease; min-width: 200px;
+  display: flex; align-items: center; gap: 8px;
+}
+.toast.success { border-color: var(--green); }
+.toast.error { border-color: var(--red); }
+@keyframes slideIn { from { transform: translateX(20px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+/* TABS */
+.tabs { display: flex; gap: 4px; margin-bottom: 20px; background: var(--surface); border-radius: 10px; padding: 4px; border: 1px solid var(--border); }
+.tab {
+  flex: 1; padding: 7px; text-align: center; cursor: pointer;
+  font-size: 12px; font-weight: 600; border-radius: 7px; transition: all 0.15s;
+  color: var(--muted);
+}
+.tab.active { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+
+/* HIDDEN */
+.hidden { display: none !important; }
+.page { display: none; }
+.page.active { display: block; }
+
+/* EXPLANATION VIEW */
+.exp-section { margin-bottom: 16px; }
+.exp-section-title {
+  font-size: 11px; font-family: var(--mono); text-transform: uppercase;
+  letter-spacing: 0.8px; color: var(--muted); margin-bottom: 8px;
+  display: flex; align-items: center; gap: 8px;
+}
+.exp-section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.exp-notes-area { background: var(--bg); border: 1px dashed var(--border); border-radius: 8px; padding: 12px; font-size: 13px; min-height: 60px; color: var(--muted); cursor: text; }
+
+/* SCROLLBAR IN MODAL */
+.modal::-webkit-scrollbar { width: 4px; }
+.modal::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* EMPTY STATE */
+.empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+.empty-state .icon { font-size: 40px; margin-bottom: 12px; }
+.empty-state .title { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+.empty-state .sub { font-size: 13px; }
+
+/* CHIP FILTER */
+.chip-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.chip {
+  padding: 4px 12px; border-radius: 99px; font-size: 11px; font-weight: 700;
+  font-family: var(--mono); cursor: pointer; border: 1px solid var(--border);
+  color: var(--muted); transition: all 0.15s;
+}
+.chip:hover, .chip.active { color: var(--text); border-color: var(--accent); background: rgba(91,124,250,0.12); }
+.chip.active { color: var(--accent); }
+
+/* SEARCH */
+.search-wrap { position: relative; margin-bottom: 16px; }
+.search-wrap input { padding-left: 32px; }
+.search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 14px; pointer-events: none; }
+
+/* NOTES EDITOR */
+#notesEditor { font-family: var(--mono); font-size: 13px; line-height: 1.6; min-height: 100px; }
+
+@media (max-width: 768px) {
+  .sidebar { position: fixed; left: -220px; height: 100vh; z-index: 50; transition: left 0.3s; }
+  .sidebar.open { left: 0; }
+  .main { padding: 16px; }
+  .grid-2, .grid-3 { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <nav class="sidebar" id="sidebar">
+    <div class="logo">
+      <div class="logo-title">⚕ NAPLEX</div>
+      <div class="logo-sub">Elite Study System</div>
+    </div>
+    <div class="nav-item active" onclick="navigate('dashboard')"><span class="nav-icon">📊</span> Dashboard</div>
+    <div class="nav-item" onclick="navigate('flashcards')"><span class="nav-icon">🃏</span> Flashcards</div>
+    <div class="nav-item" onclick="navigate('study')"><span class="nav-icon">⚡</span> Study Mode</div>
+    <div class="nav-item" onclick="navigate('guides')"><span class="nav-icon">📖</span> Study Guides</div>
+    <div class="nav-item" onclick="navigate('settings')"><span class="nav-icon">⚙️</span> Settings</div>
+    <div class="sidebar-stats">
+      <div class="streak-display">🔥 <span id="streakDisplay">0</span> day streak</div>
+      <div class="stat-row"><span>Total Cards</span><span class="stat-val" id="totalCards">0</span></div>
+      <div class="stat-row"><span>Mastered</span><span class="stat-val" id="masteredCards">0</span></div>
+      <div class="stat-row"><span>Weak Spots</span><span class="stat-val" id="weakCards">0</span></div>
+    </div>
+  </nav>
+
+  <!-- MAIN CONTENT -->
+  <main class="main" id="mainContent">
+
+    <!-- DASHBOARD -->
+    <div id="page-dashboard" class="page active">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Dashboard 📊</div>
+          <div class="page-sub" id="lastStudied">Ready to study</div>
+        </div>
+        <button class="btn btn-primary" onclick="navigate('study')">▶ Quick Study</button>
+      </div>
+
+      <div class="grid-3" style="margin-bottom:20px">
+        <div class="metric-card">
+          <div class="metric-val" id="m-total">0</div>
+          <div class="metric-label">Total Cards</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-val" style="color:var(--green)" id="m-mastered">0</div>
+          <div class="metric-label">Mastered 💚</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-val" style="color:var(--red)" id="m-weak">0</div>
+          <div class="metric-label">Weak Spots 🔴</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Overall Progress</div>
+            <div class="card-meta" id="progressText">0 of 0 cards reviewed</div>
+          </div>
+          <span id="progressPct" style="font-weight:800;font-size:18px;color:var(--accent)">0%</span>
+        </div>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar-fill" id="progressFill" style="width:0%"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title" style="margin-bottom:14px">📦 Cards by Class</div>
+        <div id="classBars"></div>
+      </div>
+    </div>
+
+    <!-- FLASHCARDS LIST -->
+    <div id="page-flashcards" class="page">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Flashcards 🃏</div>
+          <div class="page-sub">Your drug card bank</div>
+        </div>
+        <button class="btn btn-primary" onclick="openAddCard()">+ Add Card</button>
+      </div>
+
+      <div style="display:flex;gap:12px;margin-bottom:12px">
+        <div class="search-wrap" style="flex:1;margin:0">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="cardSearch" placeholder="Search drugs..." oninput="renderCardList()">
+        </div>
+        <select id="classFilter" onchange="renderCardList()" style="width:160px">
+          <option value="">All Classes</option>
+          <option value="beta">Beta Blockers</option>
+          <option value="ace">ACE Inhibitors</option>
+          <option value="arb">ARBs</option>
+          <option value="ccb">CCBs</option>
+          <option value="statin">Statins</option>
+          <option value="antibiotic">Antibiotics</option>
+          <option value="opioid">Opioids</option>
+          <option value="benzo">Benzodiazepines</option>
+          <option value="ssri">SSRIs/SNRIs</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+
+      <div class="chip-row" id="confChips">
+        <div class="chip active" data-conf="" onclick="filterConf(this,'')">All</div>
+        <div class="chip" data-conf="1" onclick="filterConf(this,'1')" style="color:var(--red)">🔴 Weak</div>
+        <div class="chip" data-conf="2" onclick="filterConf(this,'2')" style="color:var(--yellow)">🟡 Learning</div>
+        <div class="chip" data-conf="3" onclick="filterConf(this,'3')" style="color:var(--green)">🟢 Mastered</div>
+        <div class="chip" data-conf="0" onclick="filterConf(this,'0')">⬜ New</div>
+      </div>
+
+      <div id="cardList"></div>
+    </div>
+
+    <!-- STUDY MODE -->
+    <div id="page-study" class="page">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Study Mode ⚡</div>
+          <div class="page-sub">10-card sessions · ADHD-optimized</div>
+        </div>
+        <button class="btn btn-ghost" onclick="endSession()" id="endSessionBtn" style="display:none">✕ End Session</button>
+      </div>
+
+      <!-- MODE SELECT -->
+      <div id="modeSelect">
+        <div class="grid-2" style="gap:14px;max-width:600px">
+          <div class="card" style="cursor:pointer;border-color:transparent;transition:border-color 0.2s" onclick="startSession('flip')" onmouseenter="this.style.borderColor='var(--accent)'" onmouseleave="this.style.borderColor='transparent'">
+            <div style="font-size:28px;margin-bottom:8px">🃏</div>
+            <div class="card-title">Flashcard Flip</div>
+            <div class="card-meta">Flip through cards, rate confidence</div>
+          </div>
+          <div class="card" style="cursor:pointer;border-color:transparent;transition:border-color 0.2s" onclick="startSession('weak')" onmouseenter="this.style.borderColor='var(--red)'" onmouseleave="this.style.borderColor='transparent'">
+            <div style="font-size:28px;margin-bottom:8px">🎯</div>
+            <div class="card-title">Weak Spots</div>
+            <div class="card-meta">Only cards rated 1 (needs work)</div>
+          </div>
+          <div class="card" style="cursor:pointer;border-color:transparent;transition:border-color 0.2s" onclick="startSession('rapid')" onmouseenter="this.style.borderColor='var(--yellow)'" onmouseleave="this.style.borderColor='transparent'">
+            <div style="font-size:28px;margin-bottom:8px">⚡</div>
+            <div class="card-title">Rapid Fire</div>
+            <div class="card-meta">Quick drug name → class only</div>
+          </div>
+          <div class="card" style="cursor:pointer;border-color:transparent;transition:border-color 0.2s" onclick="startSession('mc')" onmouseenter="this.style.borderColor='var(--teal)'" onmouseleave="this.style.borderColor='transparent'">
+            <div style="font-size:28px;margin-bottom:8px">📝</div>
+            <div class="card-title">Multiple Choice</div>
+            <div class="card-meta">Auto-generated from your cards</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ACTIVE SESSION -->
+      <div id="activeSession" class="hidden">
+        <div class="session-bar">
+          <div class="session-num">Card <span id="sessionCurrent">1</span> of <span id="sessionTotal">10</span></div>
+          <div style="flex:1">
+            <div class="progress-bar-wrap">
+              <div class="progress-bar-fill" id="sessionProgress" style="width:0%"></div>
+            </div>
+          </div>
+          <div id="sessionScore" style="font-family:var(--mono);font-size:12px;color:var(--green)">Score: 0</div>
+        </div>
+        <div id="sessionContent"></div>
+      </div>
+
+      <!-- SESSION COMPLETE -->
+      <div id="sessionComplete" class="hidden">
+        <div class="card" style="max-width:500px;text-align:center;padding:40px">
+          <div style="font-size:48px;margin-bottom:16px">🎉</div>
+          <div style="font-size:22px;font-weight:800;margin-bottom:8px">Session Complete!</div>
+          <div id="completeSummary" style="color:var(--muted);font-size:13px;margin-bottom:24px"></div>
+          <div style="display:flex;gap:10px;justify-content:center">
+            <button class="btn btn-primary" onclick="startSession(window._lastMode)">🔁 Again</button>
+            <button class="btn btn-ghost" onclick="endSession()">← Back</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STUDY GUIDES -->
+    <div id="page-guides" class="page">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Study Guides 📖</div>
+          <div class="page-sub">Paste your content, it formats automatically</div>
+        </div>
+        <button class="btn btn-primary" onclick="openAddGuide()">+ New Guide</button>
+      </div>
+
+      <div id="guideList"></div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div id="page-settings" class="page">
+      <div class="page-header">
+        <div class="page-title">Settings ⚙️</div>
+      </div>
+      <div class="card" style="max-width:480px">
+        <div class="card-title" style="margin-bottom:16px">Firebase Configuration</div>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:16px;line-height:1.5">
+          To sync across devices, add your Firebase project config to the <code style="color:var(--teal);background:var(--bg);padding:1px 6px;border-radius:4px;font-size:12px">&lt;script type="module"&gt;</code> block at the top of this HTML file.
+        </p>
+        <div id="firebaseStatus" class="card-meta" style="padding:8px 12px;background:var(--bg);border-radius:6px;border:1px solid var(--border)">
+          Checking Firebase status...
+        </div>
+        <hr style="border:none;border-top:1px solid var(--border);margin:20px 0">
+        <div class="card-title" style="margin-bottom:12px">Session Settings</div>
+        <div class="form-group">
+          <label>Cards per session</label>
+          <select id="sessionSize" onchange="saveSettings()">
+            <option value="5">5 cards</option>
+            <option value="10" selected>10 cards</option>
+            <option value="15">15 cards</option>
+            <option value="20">20 cards</option>
+          </select>
+        </div>
+        <hr style="border:none;border-top:1px solid var(--border);margin:20px 0">
+        <div class="card-title" style="margin-bottom:12px">Data</div>
+        <div style="display:flex;gap:10px">
+          <button class="btn btn-ghost btn-sm" onclick="exportData()">📤 Export JSON</button>
+          <button class="btn btn-ghost btn-sm" onclick="importData()">📥 Import JSON</button>
+          <button class="btn btn-danger btn-sm" onclick="if(confirm('Delete ALL cards and guides?'))clearAll()">🗑 Clear All</button>
+        </div>
+        <input type="file" id="importFile" accept=".json" style="display:none" onchange="handleImport(event)">
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- CARD ADD/EDIT MODAL -->
+<div id="cardModal" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-title" id="cardModalTitle">Add Flashcard</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Brand Name</label>
+        <input type="text" id="f-brand" placeholder="e.g. Lopressor">
+      </div>
+      <div class="form-group">
+        <label>Generic Name *</label>
+        <input type="text" id="f-generic" placeholder="e.g. metoprolol">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Drug Class *</label>
+        <select id="f-class">
+          <option value="beta">Beta Blocker</option>
+          <option value="ace">ACE Inhibitor</option>
+          <option value="arb">ARB</option>
+          <option value="ccb">CCB</option>
+          <option value="statin">Statin</option>
+          <option value="antibiotic">Antibiotic</option>
+          <option value="opioid">Opioid</option>
+          <option value="benzo">Benzodiazepine</option>
+          <option value="ssri">SSRI/SNRI</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Subclass / Generation</label>
+        <input type="text" id="f-subclass" placeholder="e.g. Selective β1 blocker">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Mechanism of Action</label>
+      <textarea id="f-moa" rows="2" placeholder="How does it work?"></textarea>
+    </div>
+    <div class="form-group">
+      <label>Indications</label>
+      <textarea id="f-ind" rows="2" placeholder="What is it used for? (bullets OK)"></textarea>
+    </div>
+    <div class="form-group">
+      <label>Side Effects</label>
+      <textarea id="f-se" rows="2" placeholder="Common & notable ADRs"></textarea>
+    </div>
+    <div class="form-group">
+      <label>Counseling Points</label>
+      <textarea id="f-counsel" rows="2" placeholder="What to tell the patient"></textarea>
+    </div>
+    <div class="form-group">
+      <label>⚠ Black Box Warning</label>
+      <textarea id="f-bbw" rows="2" placeholder="BBW text (leave blank if none)"></textarea>
+    </div>
+    <div class="form-group">
+      <label>Notes / Mnemonics</label>
+      <textarea id="f-notes" rows="3" placeholder="Your personal notes, mnemonics, pearls..."></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('cardModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveCard()">Save Card</button>
+    </div>
+  </div>
+</div>
+
+<!-- CARD DETAIL / EXPLANATION MODAL -->
+<div id="detailModal" class="modal-overlay hidden">
+  <div class="modal" style="max-width:680px">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px">
+      <div>
+        <div id="d-drugname" style="font-size:22px;font-weight:800;letter-spacing:-0.5px"></div>
+        <div id="d-brand" style="color:var(--muted);font-size:13px;font-family:var(--mono);margin-top:2px"></div>
+        <div style="margin-top:8px;display:flex;gap:8px;align-items:center">
+          <div id="d-classbadge" class="badge cls-badge"></div>
+          <div id="d-subclass" style="font-size:12px;color:var(--muted);font-family:var(--mono)"></div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-ghost btn-sm" id="d-editBtn">✏ Edit</button>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal('detailModal')">✕</button>
+      </div>
+    </div>
+
+    <div id="d-bbw-section" class="bbw-flag hidden">⚠ BLACK BOX WARNING: <span id="d-bbw"></span></div>
+
+    <div class="exp-section" style="margin-top:16px">
+      <div class="exp-section-title">Mechanism</div>
+      <div id="d-moa" style="font-size:13px;line-height:1.6;color:var(--text)"></div>
+    </div>
+    <div class="exp-section">
+      <div class="exp-section-title">Indications</div>
+      <div id="d-ind" style="font-size:13px;line-height:1.6"></div>
+    </div>
+    <div class="exp-section">
+      <div class="exp-section-title">Side Effects</div>
+      <div id="d-se" style="font-size:13px;line-height:1.6"></div>
+    </div>
+    <div class="exp-section">
+      <div class="exp-section-title">Counseling Points</div>
+      <div id="d-counsel" style="font-size:13px;line-height:1.6"></div>
+    </div>
+    <div class="exp-section" id="d-notes-section">
+      <div class="exp-section-title">Your Notes / Mnemonics</div>
+      <div id="d-notes" style="font-size:13px;line-height:1.6;font-family:var(--mono);color:var(--teal)"></div>
+    </div>
+
+    <div class="exp-section">
+      <div class="exp-section-title">Confidence</div>
+      <div class="conf-dots" id="d-confDots"></div>
+    </div>
+  </div>
+</div>
+
+<!-- GUIDE MODAL -->
+<div id="guideModal" class="modal-overlay hidden" style="align-items:flex-start;padding-top:40px">
+  <div class="modal" style="max-width:780px;width:100%">
+    <div class="modal-title" id="guideModalTitle">New Study Guide</div>
+    <div class="form-group">
+      <label>Title</label>
+      <input type="text" id="g-title" placeholder="e.g. Beta Blockers Overview">
+    </div>
+    <div class="form-group">
+      <label>Content (Markdown supported)</label>
+      <textarea id="g-content" style="min-height:320px;font-family:var(--mono);font-size:12px" placeholder="Paste or type your study notes here. Markdown is supported:&#10;# Heading 1&#10;## Heading 2&#10;### Heading 3&#10;**bold**, *italic*, `code`&#10;- bullet&#10;- list&#10;| table | col |"></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('guideModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveGuide()">Save Guide</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ─────────────────────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────────────────────
+let cards = [];
+let guides = [];
+let settings = { sessionSize: 10 };
+let streak = 0;
+let lastStudyDate = '';
+let _editCardId = null;
+let _editGuideId = null;
+let _confFilter = '';
+let _sessionCards = [];
+let _sessionIdx = 0;
+let _sessionMode = '';
+let _sessionScore = 0;
+let _detailCardId = null;
+
+const CLASS_LABELS = {
+  beta:'Beta Blocker',ace:'ACE Inhibitor',arb:'ARB',ccb:'CCB',
+  statin:'Statin',antibiotic:'Antibiotic',opioid:'Opioid',
+  benzo:'Benzodiazepine',ssri:'SSRI/SNRI',other:'Other'
+};
+const CLASS_COLORS = {
+  beta:'#5b7cfa',ace:'#4ade80',statin:'#fbbf24',arb:'#2dd4bf',
+  ccb:'#fb923c',antibiotic:'#f472b6',opioid:'#f87171',
+  benzo:'#a78bfa',ssri:'#34d399',other:'#94a3b8'
+};
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+// ─────────────────────────────────────────────────────────
+// STORAGE (Local + Firebase)
+// ─────────────────────────────────────────────────────────
+function save() {
+  localStorage.setItem('naplex_cards', JSON.stringify(cards));
+  localStorage.setItem('naplex_guides', JSON.stringify(guides));
+  localStorage.setItem('naplex_settings', JSON.stringify(settings));
+  localStorage.setItem('naplex_streak', streak);
+  localStorage.setItem('naplex_lastStudy', lastStudyDate);
+  if(window._db) syncToFirebase();
+  updateUI();
+}
+
+function load() {
+  try { cards = JSON.parse(localStorage.getItem('naplex_cards')||'[]'); } catch{cards=[];}
+  try { guides = JSON.parse(localStorage.getItem('naplex_guides')||'[]'); } catch{guides=[];}
+  try { settings = JSON.parse(localStorage.getItem('naplex_settings')||'{}'); } catch{settings={};}
+  streak = parseInt(localStorage.getItem('naplex_streak')||'0');
+  lastStudyDate = localStorage.getItem('naplex_lastStudy')||'';
+  settings.sessionSize = settings.sessionSize || 10;
+  updateUI();
+}
+
+async function syncToFirebase() {
+  if(!window._db || !window._fs) return;
+  const {collection, doc, setDoc} = window._fs;
+  const db = window._db;
+  try {
+    await setDoc(doc(db,'naplex','state'), {
+      cards: JSON.stringify(cards),
+      guides: JSON.stringify(guides),
+      streak, lastStudyDate,
+      updated: Date.now()
+    });
+  } catch(e){ console.warn('Sync error:', e); }
+}
+
+async function loadFromFirebase() {
+  if(!window._db || !window._fs) return;
+  const {doc, getDoc} = window._fs || {};
+  if(!getDoc) {
+    // fallback: getDocs approach
+    const {collection, getDocs: gd} = window._fs;
+    return;
+  }
+  try {
+    const {getDoc: gdc} = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
+    const snap = await gdc(window._fs.doc(window._db,'naplex','state'));
+    if(snap.exists()) {
+      const d = snap.data();
+      try { const fc = JSON.parse(d.cards||'[]'); if(fc.length) cards = fc; } catch{}
+      try { const fg = JSON.parse(d.guides||'[]'); if(fg.length) guides = fg; } catch{}
+      if(d.streak) streak = d.streak;
+      if(d.lastStudyDate) lastStudyDate = d.lastStudyDate;
+      localStorage.setItem('naplex_cards', JSON.stringify(cards));
+      localStorage.setItem('naplex_guides', JSON.stringify(guides));
+      toast('☁️ Synced from Firebase','success');
+    }
+  } catch(e){ console.warn('Load from FB error:', e); }
+  updateUI();
+}
+
+// ─────────────────────────────────────────────────────────
+// NAVIGATION
+// ─────────────────────────────────────────────────────────
+function navigate(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  const items = document.querySelectorAll('.nav-item');
+  items.forEach(i => { if(i.textContent.toLowerCase().includes(page.slice(0,4).toLowerCase())) i.classList.add('active'); });
+  if(page==='flashcards') renderCardList();
+  if(page==='guides') renderGuides();
+  if(page==='dashboard') renderDashboard();
+  if(page==='study') { showModeSelect(); }
+  if(page==='settings') checkFirebaseStatus();
+}
+
+// ─────────────────────────────────────────────────────────
+// UI UPDATE
+// ─────────────────────────────────────────────────────────
+function updateUI() {
+  const total = cards.length;
+  const mastered = cards.filter(c => c.conf===3).length;
+  const weak = cards.filter(c => c.conf===1).length;
+  const reviewed = cards.filter(c => c.conf && c.conf > 0).length;
+  const pct = total ? Math.round(reviewed/total*100) : 0;
+
+  ['m-total','totalCards'].forEach(id => { const el=document.getElementById(id); if(el) el.textContent=total; });
+  ['m-mastered','masteredCards'].forEach(id => { const el=document.getElementById(id); if(el) el.textContent=mastered; });
+  ['m-weak','weakCards'].forEach(id => { const el=document.getElementById(id); if(el) el.textContent=weak; });
+  document.getElementById('streakDisplay').textContent = streak;
+  const pf = document.getElementById('progressFill'); if(pf) pf.style.width = pct+'%';
+  const pp = document.getElementById('progressPct'); if(pp) pp.textContent = pct+'%';
+  const pt = document.getElementById('progressText'); if(pt) pt.textContent = `${reviewed} of ${total} cards reviewed`;
+  const ss = document.getElementById('sessionSize'); if(ss) ss.value = settings.sessionSize;
+}
+
+function renderDashboard() {
+  const container = document.getElementById('classBars');
+  if(!container) return;
+  const counts = {};
+  cards.forEach(c => { counts[c.cls] = (counts[c.cls]||0)+1; });
+  if(!Object.keys(counts).length) { container.innerHTML = '<div style="color:var(--muted);font-size:13px">No cards yet. Add some flashcards to get started!</div>'; return; }
+  const total = cards.length;
+  container.innerHTML = Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([cls,n])=>`
+    <div style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
+        <span style="color:${CLASS_COLORS[cls]||'#94a3b8'};font-weight:700">${CLASS_LABELS[cls]||cls}</span>
+        <span style="color:var(--muted);font-family:var(--mono)">${n} cards</span>
+      </div>
+      <div class="progress-bar-wrap" style="height:5px">
+        <div style="height:100%;border-radius:99px;background:${CLASS_COLORS[cls]||'#94a3b8'};width:${Math.round(n/total*100)}%;transition:width 0.4s"></div>
+      </div>
+    </div>
+  `).join('');
+  const ls = document.getElementById('lastStudied');
+  if(ls) ls.textContent = lastStudyDate ? `Last studied ${lastStudyDate}` : 'Ready to study';
+}
+
+// ─────────────────────────────────────────────────────────
+// CARD LIST
+// ─────────────────────────────────────────────────────────
+function renderCardList() {
+  const search = (document.getElementById('cardSearch')||{}).value?.toLowerCase()||'';
+  const cls = (document.getElementById('classFilter')||{}).value||'';
+  let filtered = cards;
+  if(search) filtered = filtered.filter(c => (c.generic+c.brand+c.cls+c.moa).toLowerCase().includes(search));
+  if(cls) filtered = filtered.filter(c => c.cls===cls);
+  if(_confFilter!=='') filtered = filtered.filter(c => String(c.conf||0)===_confFilter);
+  const container = document.getElementById('cardList');
+  if(!container) return;
+  if(!filtered.length) {
+    container.innerHTML = `<div class="empty-state"><div class="icon">💊</div><div class="title">No cards found</div><div class="sub">${cards.length?'Try adjusting your filters':'Add your first flashcard to get started'}</div></div>`;
+    return;
+  }
+  container.innerHTML = filtered.map(c => {
+    const confColor = ['','var(--red)','var(--yellow)','var(--green)'][c.conf||0]||'var(--muted)';
+    const confLabel = ['','🔴 Weak','🟡 Learning','🟢 Mastered'][c.conf||0]||'⬜ New';
+    return `<div class="card" style="margin-bottom:10px;border-left:3px solid ${CLASS_COLORS[c.cls]||'#94a3b8'}">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between">
+        <div style="flex:1;cursor:pointer" onclick="openDetail('${c.id}')">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+            <span style="font-size:15px;font-weight:700">${c.generic}</span>
+            ${c.brand ? `<span style="color:var(--muted);font-size:12px;font-family:var(--mono)">${c.brand}</span>` : ''}
+            <span class="badge cls-badge cls-${c.cls}" style="--cls-color:${CLASS_COLORS[c.cls]||'#94a3b8'}">${CLASS_LABELS[c.cls]||c.cls}</span>
+          </div>
+          ${c.moa ? `<div style="font-size:12px;color:var(--muted);line-height:1.4;margin-top:2px">${c.moa.slice(0,100)}${c.moa.length>100?'…':''}</div>` : ''}
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;margin-left:12px">
+          <span style="font-size:11px;font-family:var(--mono);color:${confColor}">${confLabel}</span>
+          <button class="btn btn-ghost btn-icon btn-sm" onclick="openEditCard('${c.id}')">✏</button>
+          <button class="btn btn-danger btn-icon btn-sm" onclick="deleteCard('${c.id}')">🗑</button>
+        </div>
+      </div>
+      ${c.bbw ? `<div class="bbw-flag" style="margin-top:8px">⚠ BBW</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function filterConf(el, val) {
+  document.querySelectorAll('#confChips .chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  _confFilter = val;
+  renderCardList();
+}
+
+// ─────────────────────────────────────────────────────────
+// ADD / EDIT CARD
+// ─────────────────────────────────────────────────────────
+function openAddCard() {
+  _editCardId = null;
+  document.getElementById('cardModalTitle').textContent = 'Add Flashcard';
+  ['brand','generic','moa','ind','se','counsel','bbw','notes'].forEach(f => document.getElementById('f-'+f).value='');
+  document.getElementById('f-class').value='other';
+  document.getElementById('f-subclass').value='';
+  document.getElementById('cardModal').classList.remove('hidden');
+}
+function openEditCard(id) {
+  const c = cards.find(x=>x.id===id);
+  if(!c) return;
+  _editCardId = id;
+  document.getElementById('cardModalTitle').textContent = 'Edit Flashcard';
+  document.getElementById('f-brand').value = c.brand||'';
+  document.getElementById('f-generic').value = c.generic||'';
+  document.getElementById('f-class').value = c.cls||'other';
+  document.getElementById('f-subclass').value = c.subclass||'';
+  document.getElementById('f-moa').value = c.moa||'';
+  document.getElementById('f-ind').value = c.ind||'';
+  document.getElementById('f-se').value = c.se||'';
+  document.getElementById('f-counsel').value = c.counsel||'';
+  document.getElementById('f-bbw').value = c.bbw||'';
+  document.getElementById('f-notes').value = c.notes||'';
+  document.getElementById('cardModal').classList.remove('hidden');
+}
+function saveCard() {
+  const generic = document.getElementById('f-generic').value.trim();
+  if(!generic) { toast('Generic name is required','error'); return; }
+  const card = {
+    id: _editCardId || uid(),
+    brand: document.getElementById('f-brand').value.trim(),
+    generic,
+    cls: document.getElementById('f-class').value,
+    subclass: document.getElementById('f-subclass').value.trim(),
+    moa: document.getElementById('f-moa').value.trim(),
+    ind: document.getElementById('f-ind').value.trim(),
+    se: document.getElementById('f-se').value.trim(),
+    counsel: document.getElementById('f-counsel').value.trim(),
+    bbw: document.getElementById('f-bbw').value.trim(),
+    notes: document.getElementById('f-notes').value.trim(),
+    conf: _editCardId ? (cards.find(c=>c.id===_editCardId)?.conf||0) : 0,
+    updated: Date.now()
+  };
+  if(_editCardId) { const idx = cards.findIndex(c=>c.id===_editCardId); if(idx>-1) cards[idx]=card; }
+  else cards.push(card);
+  save();
+  closeModal('cardModal');
+  renderCardList();
+  toast(_editCardId?'Card updated ✓':'Card added ✓','success');
+}
+function deleteCard(id) {
+  if(!confirm('Delete this card?')) return;
+  cards = cards.filter(c=>c.id!==id);
+  save();
+  renderCardList();
+  toast('Card deleted','success');
+}
+
+// ─────────────────────────────────────────────────────────
+// CARD DETAIL
+// ─────────────────────────────────────────────────────────
+function openDetail(id) {
+  const c = cards.find(x=>x.id===id);
+  if(!c) return;
+  _detailCardId = id;
+  const color = CLASS_COLORS[c.cls]||'#94a3b8';
+  document.getElementById('d-drugname').textContent = c.generic;
+  document.getElementById('d-brand').textContent = c.brand ? `Brand: ${c.brand}` : '';
+  const badge = document.getElementById('d-classbadge');
+  badge.textContent = CLASS_LABELS[c.cls]||c.cls;
+  badge.style.setProperty('--cls-color', color);
+  document.getElementById('d-subclass').textContent = c.subclass||'';
+  document.getElementById('d-moa').textContent = c.moa||'—';
+  document.getElementById('d-ind').innerHTML = renderBullets(c.ind);
+  document.getElementById('d-se').innerHTML = renderBullets(c.se);
+  document.getElementById('d-counsel').innerHTML = renderBullets(c.counsel);
+  document.getElementById('d-notes').textContent = c.notes||'(no notes yet)';
+  const bbwSec = document.getElementById('d-bbw-section');
+  if(c.bbw) { bbwSec.classList.remove('hidden'); document.getElementById('d-bbw').textContent=c.bbw; }
+  else bbwSec.classList.add('hidden');
+  // conf dots
+  const dots = document.getElementById('d-confDots');
+  dots.innerHTML = `
+    <div class="conf-dot c1 ${c.conf===1?'active':''}" onclick="rateFromDetail('${id}',1)">1</div>
+    <div class="conf-dot c2 ${c.conf===2?'active':''}" onclick="rateFromDetail('${id}',2)">2</div>
+    <div class="conf-dot c3 ${c.conf===3?'active':''}" onclick="rateFromDetail('${id}',3)">3</div>
+    <span style="font-size:11px;color:var(--muted);font-family:var(--mono);margin-left:4px">1=Weak · 2=Learning · 3=Mastered</span>
+  `;
+  document.getElementById('d-editBtn').onclick = () => { closeModal('detailModal'); openEditCard(id); };
+  document.getElementById('detailModal').classList.remove('hidden');
+}
+function rateFromDetail(id, conf) {
+  const c = cards.find(x=>x.id===id);
+  if(!c) return;
+  c.conf = conf;
+  save();
+  // update dots in modal
+  const dots = document.getElementById('d-confDots').querySelectorAll('.conf-dot');
+  dots.forEach((d,i) => {
+    d.className = `conf-dot c${i+1}${i+1===conf?' active':''}`;
+    d.onclick = () => rateFromDetail(id, i+1);
+  });
+  toast(`Rated ${['','🔴 Weak','🟡 Learning','🟢 Mastered'][conf]}`, 'success');
+}
+
+function renderBullets(text) {
+  if(!text) return '<span style="color:var(--muted)">—</span>';
+  return text.split('\n').filter(l=>l.trim()).map(l => `<div style="display:flex;gap:6px;margin-bottom:3px"><span style="color:var(--accent);min-width:12px">•</span><span>${l.replace(/^[-•*]\s*/,'')}</span></div>`).join('');
+}
+
+// ─────────────────────────────────────────────────────────
+// STUDY GUIDES
+// ─────────────────────────────────────────────────────────
+function openAddGuide() {
+  _editGuideId = null;
+  document.getElementById('guideModalTitle').textContent = 'New Study Guide';
+  document.getElementById('g-title').value = '';
+  document.getElementById('g-content').value = '';
+  document.getElementById('guideModal').classList.remove('hidden');
+}
+function openEditGuide(id) {
+  const g = guides.find(x=>x.id===id);
+  if(!g) return;
+  _editGuideId = id;
+  document.getElementById('guideModalTitle').textContent = 'Edit Study Guide';
+  document.getElementById('g-title').value = g.title;
+  document.getElementById('g-content').value = g.content;
+  document.getElementById('guideModal').classList.remove('hidden');
+}
+function saveGuide() {
+  const title = document.getElementById('g-title').value.trim();
+  const content = document.getElementById('g-content').value.trim();
+  if(!title||!content) { toast('Title and content required','error'); return; }
+  const guide = { id: _editGuideId||uid(), title, content, updated: Date.now() };
+  if(_editGuideId) { const idx = guides.findIndex(g=>g.id===_editGuideId); if(idx>-1) guides[idx]=guide; }
+  else guides.push(guide);
+  save();
+  closeModal('guideModal');
+  renderGuides();
+  toast('Guide saved ✓','success');
+}
+function renderGuides() {
+  const container = document.getElementById('guideList');
+  if(!container) return;
+  if(!guides.length) {
+    container.innerHTML = `<div class="empty-state"><div class="icon">📖</div><div class="title">No study guides yet</div><div class="sub">Click "+ New Guide" to add your first study topic</div></div>`;
+    return;
+  }
+  container.innerHTML = guides.map(g => `
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-header">
+        <div>
+          <div class="card-title">${g.title}</div>
+          <div class="card-meta">${new Date(g.updated).toLocaleDateString()}</div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-ghost btn-sm" onclick="openEditGuide('${g.id}')">✏ Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteGuide('${g.id}')">🗑</button>
+        </div>
+      </div>
+      <div class="guide-content" id="guide-content-${g.id}">${parseMarkdown(g.content)}</div>
+    </div>
+  `).join('');
+}
+function deleteGuide(id) {
+  if(!confirm('Delete this guide?')) return;
+  guides = guides.filter(g=>g.id!==id);
+  save();
+  renderGuides();
+  toast('Guide deleted','success');
+}
+
+function parseMarkdown(md) {
+  return md
+    .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+    .replace(/^## (.+)$/gm, '<h2>$1</h2>')
+    .replace(/^# (.+)$/gm, '<h1>$1</h1>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/`(.+?)`/g, '<code>$1</code>')
+    .replace(/^\| (.+) \|$/gm, (m,row) => {
+      const cells = row.split(' | ');
+      return '<tr>' + cells.map(c=>`<td>${c}</td>`).join('') + '</tr>';
+    })
+    .replace(/(<tr>.*<\/tr>\n?)+/g, m => `<table>${m}</table>`)
+    .replace(/^> (.+)$/gm, '<blockquote>$1</blockquote>')
+    .replace(/^[-*] (.+)$/gm, '<li>$1</li>')
+    .replace(/<\/li>\n<li>/g, '</li><li>')
+    .replace(/(<li>.*<\/li>)/gs, '<ul>$1</ul>')
+    .replace(/^\d+\. (.+)$/gm, '<li>$1</li>')
+    .replace(/\n\n/g, '</p><p>')
+    .replace(/^(?!<[huptbi])(.+)$/gm, m => m.trim() ? `<p>${m}</p>` : '');
+}
+
+// ─────────────────────────────────────────────────────────
+// STUDY SESSIONS
+// ─────────────────────────────────────────────────────────
+function showModeSelect() {
+  document.getElementById('modeSelect').classList.remove('hidden');
+  document.getElementById('activeSession').classList.add('hidden');
+  document.getElementById('sessionComplete').classList.add('hidden');
+  document.getElementById('endSessionBtn').style.display = 'none';
+}
+
+function startSession(mode) {
+  window._lastMode = mode;
+  _sessionMode = mode;
+  _sessionScore = 0;
+  let pool = [...cards];
+  if(mode==='weak') pool = cards.filter(c=>c.conf===1||c.conf===0);
+  if(!pool.length) { toast('No cards available for this mode!','error'); return; }
+  // shuffle
+  pool = pool.sort(()=>Math.random()-0.5);
+  const size = parseInt(settings.sessionSize)||10;
+  // weight weak cards higher in normal flip mode
+  if(mode==='flip') {
+    const weak = pool.filter(c=>c.conf===1||c.conf===0);
+    const others = pool.filter(c=>c.conf>1);
+    pool = [...weak, ...others, ...weak].slice(0, Math.max(size, weak.length));
+  }
+  _sessionCards = pool.slice(0, size);
+  _sessionIdx = 0;
+  document.getElementById('modeSelect').classList.add('hidden');
+  document.getElementById('activeSession').classList.remove('hidden');
+  document.getElementById('sessionComplete').classList.add('hidden');
+  document.getElementById('endSessionBtn').style.display = '';
+  document.getElementById('sessionTotal').textContent = _sessionCards.length;
+  updateStreak();
+  renderSessionCard();
+}
+
+function renderSessionCard() {
+  if(_sessionIdx >= _sessionCards.length) { showSessionComplete(); return; }
+  const c = _sessionCards[_sessionIdx];
+  document.getElementById('sessionCurrent').textContent = _sessionIdx+1;
+  document.getElementById('sessionProgress').style.width = Math.round(_sessionIdx/_sessionCards.length*100)+'%';
+  document.getElementById('sessionScore').textContent = `Score: ${_sessionScore}`;
+  const container = document.getElementById('sessionContent');
+  if(_sessionMode==='flip') renderFlipCard(c, container);
+  else if(_sessionMode==='weak') renderFlipCard(c, container);
+  else if(_sessionMode==='rapid') renderRapidCard(c, container);
+  else if(_sessionMode==='mc') renderMCCard(c, container);
+}
+
+function renderFlipCard(c, container) {
+  const color = CLASS_COLORS[c.cls]||'#94a3b8';
+  container.innerHTML = `
+    <div class="fc-scene" style="max-width:600px">
+      <div class="fc-card" id="fcCard" onclick="document.getElementById('fcCard').classList.toggle('flipped')">
+        <div class="fc-face front" style="border-top:3px solid ${color}">
+          <div class="fc-drug-name" style="color:${color}">${c.generic}</div>
+          ${c.brand?`<div class="fc-drug-sub">${c.brand}</div>`:''}
+          <div class="fc-hint" style="margin-top:20px">👆 Tap to flip</div>
+        </div>
+        <div class="fc-face back" style="justify-content:flex-start;align-items:flex-start;overflow-y:auto">
+          <div class="fc-back-grid" style="width:100%">
+            <div class="fc-back-item" style="grid-column:1/-1">
+              <div class="fc-back-label">Class</div>
+              <div class="fc-back-val" style="color:${color};font-weight:700">${CLASS_LABELS[c.cls]||c.cls}${c.subclass?` · ${c.subclass}`:''}</div>
+            </div>
+            ${c.moa?`<div class="fc-back-item" style="grid-column:1/-1"><div class="fc-back-label">MOA</div><div class="fc-back-val">${c.moa}</div></div>`:''}
+            ${c.ind?`<div class="fc-back-item"><div class="fc-back-label">Indications</div><div class="fc-back-val">${c.ind}</div></div>`:''}
+            ${c.se?`<div class="fc-back-item"><div class="fc-back-label">Side Effects</div><div class="fc-back-val">${c.se}</div></div>`:''}
+            ${c.counsel?`<div class="fc-back-item" style="grid-column:1/-1"><div class="fc-back-label">Counseling</div><div class="fc-back-val">${c.counsel}</div></div>`:''}
+          </div>
+          ${c.bbw?`<div class="bbw-flag">⚠ BBW: ${c.bbw}</div>`:''}
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;gap:12px;align-items:center;margin-top:20px;max-width:600px">
+      <span style="font-size:12px;color:var(--muted);font-family:var(--mono)">Rate confidence:</span>
+      <div class="conf-dot c1 ${c.conf===1?'active':''}" onclick="rateAndNext('${c.id}',1)">1</div>
+      <div class="conf-dot c2 ${c.conf===2?'active':''}" onclick="rateAndNext('${c.id}',2)">2</div>
+      <div class="conf-dot c3 ${c.conf===3?'active':''}" onclick="rateAndNext('${c.id}',3)">3</div>
+      <span style="font-size:10px;color:var(--muted);font-family:var(--mono)">1=Weak · 2=Learning · 3=Mastered</span>
+      <button class="btn btn-ghost btn-sm" style="margin-left:auto" onclick="skipCard()">Skip →</button>
+    </div>
+  `;
+}
+
+function renderRapidCard(c, container) {
+  const color = CLASS_COLORS[c.cls]||'#94a3b8';
+  container.innerHTML = `
+    <div class="card" style="max-width:600px;text-align:center;padding:40px">
+      <div style="font-size:11px;color:var(--muted);font-family:var(--mono);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px">What class is this drug?</div>
+      <div style="font-size:32px;font-weight:800;letter-spacing:-1px;margin-bottom:8px">${c.generic}</div>
+      ${c.brand?`<div style="color:var(--muted);font-family:var(--mono);font-size:13px">${c.brand}</div>`:''}
+      <button class="btn btn-primary" style="margin-top:24px" onclick="revealRapid(this,'${c.id}','${c.cls.replace(/'/g,"\\'")}','${(CLASS_LABELS[c.cls]||c.cls).replace(/'/g,"\\'")}','${color}')">Reveal Answer</button>
+    </div>
+  `;
+}
+
+function revealRapid(btn, id, cls, label, color) {
+  btn.closest('.card').innerHTML += `
+    <div style="margin-top:20px;padding:16px;background:var(--bg);border-radius:10px;border-left:3px solid ${color}">
+      <div style="font-weight:700;font-size:16px;color:${color}">${label}</div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:center;margin-top:16px">
+      <div class="conf-dot c1" onclick="rateAndNext('${id}',1)" style="width:44px;height:44px;font-size:15px">🔴</div>
+      <div class="conf-dot c3" onclick="rateAndNext('${id}',3)" style="width:44px;height:44px;font-size:15px">🟢</div>
+    </div>
+  `;
+  btn.remove();
+}
+
+function renderMCCard(c, container) {
+  // Generate 3 wrong answers from other cards' classes
+  const otherClasses = [...new Set(cards.filter(x=>x.id!==c.id && x.cls!==c.cls).map(x=>x.cls))];
+  const wrongClasses = otherClasses.sort(()=>Math.random()-0.5).slice(0,3);
+  if(wrongClasses.length < 3) {
+    // fallback to different fields
+    renderFlipCard(c, container);
+    return;
+  }
+  const options = [c.cls, ...wrongClasses].sort(()=>Math.random()-0.5);
+  const letters = ['A','B','C','D'];
+  container.innerHTML = `
+    <div class="card" style="max-width:600px">
+      <div style="font-size:11px;color:var(--muted);font-family:var(--mono);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px">Select the drug class:</div>
+      <div style="font-size:26px;font-weight:800;margin-bottom:4px">${c.generic}</div>
+      ${c.brand?`<div style="color:var(--muted);font-family:var(--mono);font-size:13px;margin-bottom:16px">${c.brand}</div>`:'<div style="margin-bottom:16px"></div>'}
+      ${options.map((opt,i)=>`
+        <div class="mc-option" id="mc-opt-${i}" onclick="answerMC(this,'${opt}','${c.cls}','${c.id}')">
+          <span class="mc-letter">${letters[i]}</span>
+          <span>${CLASS_LABELS[opt]||opt}</span>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function answerMC(el, chosen, correct, cardId) {
+  // disable all
+  document.querySelectorAll('.mc-option').forEach(o => o.style.pointerEvents='none');
+  if(chosen===correct) {
+    el.classList.add('correct');
+    _sessionScore++;
+    document.getElementById('sessionScore').textContent = `Score: ${_sessionScore}`;
+    toast('✓ Correct!','success');
+    rateCard(cardId, 3);
+    setTimeout(()=>{ _sessionIdx++; renderSessionCard(); }, 1000);
+  } else {
+    el.classList.add('wrong');
+    toast('✗ Wrong','error');
+    rateCard(cardId, 1);
+    // highlight correct
+    document.querySelectorAll('.mc-option').forEach(o => {
+      if(o.textContent.trim().includes(CLASS_LABELS[correct]||correct)) o.classList.add('correct');
+    });
+    setTimeout(()=>{ _sessionIdx++; renderSessionCard(); }, 1800);
+  }
+}
+
+function rateAndNext(id, conf) {
+  rateCard(id, conf);
+  if(conf===3) _sessionScore++;
+  _sessionIdx++;
+  renderSessionCard();
+}
+function skipCard() { _sessionIdx++; renderSessionCard(); }
+function rateCard(id, conf) {
+  const c = cards.find(x=>x.id===id);
+  if(c) { c.conf = conf; save(); }
+}
+
+function showSessionComplete() {
+  document.getElementById('activeSession').classList.add('hidden');
+  document.getElementById('sessionComplete').classList.remove('hidden');
+  const total = _sessionCards.length;
+  document.getElementById('completeSummary').textContent =
+    `You reviewed ${total} cards · Score: ${_sessionScore}/${total} · Keep going! 💪`;
+}
+
+function endSession() {
+  showModeSelect();
+  navigate('study');
+}
+
+function updateStreak() {
+  const today = new Date().toDateString();
+  if(lastStudyDate === today) return;
+  if(lastStudyDate === new Date(Date.now()-86400000).toDateString()) streak++;
+  else if(lastStudyDate !== today) streak = streak === 0 ? 1 : 1;
+  lastStudyDate = today;
+  save();
+}
+
+// ─────────────────────────────────────────────────────────
+// SETTINGS
+// ─────────────────────────────────────────────────────────
+function saveSettings() {
+  settings.sessionSize = parseInt(document.getElementById('sessionSize').value)||10;
+  save();
+  toast('Settings saved','success');
+}
+
+function checkFirebaseStatus() {
+  const el = document.getElementById('firebaseStatus');
+  if(!el) return;
+  if(window._db) el.innerHTML = '<span style="color:var(--green)">✓ Firebase connected</span>';
+  else el.innerHTML = '<span style="color:var(--yellow)">⚠ Not configured — data saved locally only</span>';
+}
+
+function exportData() {
+  const data = JSON.stringify({cards, guides, streak, lastStudyDate, exported: new Date().toISOString()}, null, 2);
+  const a = document.createElement('a');
+  a.href = 'data:application/json,' + encodeURIComponent(data);
+  a.download = `naplex-backup-${new Date().toLocaleDateString().replace(/\//g,'-')}.json`;
+  a.click();
+  toast('Data exported ✓','success');
+}
+function importData() { document.getElementById('importFile').click(); }
+function handleImport(e) {
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if(data.cards) cards = data.cards;
+      if(data.guides) guides = data.guides;
+      if(data.streak) streak = data.streak;
+      save();
+      toast(`Imported ${cards.length} cards, ${guides.length} guides ✓`,'success');
+    } catch { toast('Invalid JSON file','error'); }
+  };
+  reader.readAsText(file);
+}
+function clearAll() {
+  cards = []; guides = []; streak = 0; lastStudyDate = '';
+  save();
+  renderCardList();
+  renderGuides();
+  toast('All data cleared','success');
+}
+
+// ─────────────────────────────────────────────────────────
+// MODALS
+// ─────────────────────────────────────────────────────────
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+document.querySelectorAll('.modal-overlay').forEach(o => {
+  o.addEventListener('click', e => { if(e.target===o) o.classList.add('hidden'); });
+});
+
+// ─────────────────────────────────────────────────────────
+// TOASTS
+// ─────────────────────────────────────────────────────────
+function toast(msg, type='') {
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `<span>${type==='success'?'✓':type==='error'?'✗':'ℹ'}</span>${msg}`;
+  document.getElementById('toastContainer').appendChild(t);
+  setTimeout(()=>t.remove(), 2500);
+}
+
+// ─────────────────────────────────────────────────────────
+// SEED DATA — Chapter e31: Acute Hypertensive Crisis
+// New chapters: ask Claude to generate content, it will
+// add another SEED_CHAPTER block + call seedChapter() here.
+// ─────────────────────────────────────────────────────────
+const SEED_E31_CARDS = [
+  {id:'e31_clev',brand:'Cleviprex',generic:'clevidipine',cls:'ccb',subclass:'IV dihydropyridine (DHP) CCB; fastest onset/offset of all IV CCBs',moa:'Blocks L-type calcium channels → arteriolar vasodilation → ↓BP; rapidly hydrolyzed by plasma esterases',ind:'Most hypertensive emergencies; when rapid onset/offset needed; NOT for heart failure or severe aortic stenosis',se:'Hypotension, tachycardia, hypertriglyceridemia (lipid emulsion!), headache, nausea',counsel:'Change IV line every 12 hrs (lipid emulsion = infection risk); monitor triglycerides with prolonged use; dose 1–2 mg/hr → max 32 mg/hr; onset 2–4 min, duration 5–15 min; contraindicated: soy/egg allergy, defective lipid metabolism',bbw:'',notes:'CLEVI = fastest DHP CCB but FATTY (watch triglycerides!); contraindicated in soy/egg allergy; fastest onset after nitroprusside',conf:0},
+  {id:'e31_nicard',brand:'Cardene IV',generic:'nicardipine',cls:'ccb',subclass:'IV dihydropyridine (DHP) CCB; crosses blood-brain barrier',moa:'Blocks voltage-gated calcium channels → vascular smooth muscle relaxation; cerebral vasodilation → useful in neuro emergencies',ind:'Most hypertensive emergencies; neurological emergencies (ICH, ischemic stroke, encephalopathy); NOT preferred for acute HF',se:'Hypotension, reflex tachycardia, headache, flushing, local phlebitis, volume overload with prolonged use',counsel:'Dose: 2.5–5 mg/hr IV, titrate by 2.5 mg/hr q5–15 min; onset 5–10 min, duration 15–30 min; monitor volume status — 0.1 mg/mL = ~2L fluid/24hr at high doses; slower titration in renal/hepatic impairment',bbw:'',notes:'NiCARdipine = CARDIAC and NEURO emergencies; ~2L fluid/day at high doses (watch for overload); contraindicated: severe aortic stenosis',conf:0},
+  {id:'e31_lab',brand:'Trandate / Normodyne',generic:'labetalol',cls:'beta',subclass:'Mixed α1/nonselective β blocker; IV ratio = 7:1 (β:α); oral = 3:1',moa:'α1 blockade → ↓SVR; β1 blockade → ↓HR and contractility; β2 → minor bronchoconstriction',ind:'Most hypertensive emergencies; aortic dissection (rate+BP); hypertension in pregnancy (IV)',se:'Bradycardia, bronchoconstriction, orthostatic hypotension, heart block, scalp tingling, dizziness, nausea',counsel:'Dose: 10–20 mg IV bolus → 20–80 mg q10 min → 0.5–2 mg/min infusion; onset 5–10 min, duration 180–360 min; longer duration than nicardipine — titrate cautiously; can give as bolus or infusion',bbw:'',notes:'LABEtalol = α AND β control; LONGER half-life; CONTRAINDICATED in: Acute HF, severe bradycardia, 2nd/3rd degree heart block, reactive airway disease',conf:0},
+  {id:'e31_esm',brand:'Brevibloc',generic:'esmolol',cls:'beta',subclass:'Selective β1 adrenergic antagonist; ultra-short acting IV only',moa:'Blocks β1 receptors → ↓HR; minimal effect on SVR — MUST combine with vasodilator for BP control',ind:'Aortic dissection (FIRST-LINE rate control); adjunct when HR control needed alongside vasodilator; perioperative HTN',se:'Bradycardia, hypotension, nausea, first-degree heart block, HF exacerbation',counsel:'Dose: 250–500 mcg/kg/min IV bolus (optional) → 50–100 mcg/kg/min infusion; onset 1–2 min, duration 10–20 min; safe in reactive airway disease (cardioselective); CANNOT lower BP adequately alone — must add vasodilator',bbw:'',notes:'ESMolol = EXTREMELY Short half-life; use in dissection FIRST before vasodilators; avoid: bradycardia, 2nd/3rd degree heart block, ADHF',conf:0},
+  {id:'e31_ntg',brand:'Nitro-Bid IV / Tridil',generic:'nitroglycerin',cls:'other',subclass:'IV nitrate vasodilator; venodilator at low doses, arteriolar at high doses',moa:'Converts to nitric oxide (NO) → activates guanylate cyclase → ↑cGMP → smooth muscle relaxation; ≤60 mcg/min = venodilator (↓preload); >60 mcg/min = arteriolar dilation (↓afterload)',ind:'Acute HF with pulmonary edema (FIRST-LINE); ACS/coronary ischemia; hypertensive emergency with cardiac involvement',se:'Hypotension, headache, tachyphylaxis (tolerance within 24–48 hrs), methemoglobinemia, vomiting',counsel:'Dose: 5–200 mcg/min, titrate by 5 mcg/min q3–5 min; onset 2–5 min, duration 5–10 min; do NOT use >24–48 hrs (tachyphylaxis); CONTRAINDICATED with PDE-5 inhibitors (sildenafil/vardenafil 24hr washout; tadalafil 48hr; avanafil 12hr); avoid in elevated ICP',bbw:'',notes:'NTG: ≤60 mcg = vein (↓preload); >60 mcg = artery (↓afterload); DON\'T use with Viagra/Cialis; avoid >48 hrs (tolerance); first-line for ADHF + pulmonary edema',conf:0},
+  {id:'e31_snp',brand:'Nipride',generic:'sodium nitroprusside',cls:'other',subclass:'IV direct vasodilator; potent arterial AND venous dilation; releases cyanide',moa:'Prodrug → releases NO + cyanide → activates guanylate cyclase → ↑cGMP → vasodilation; most potent rapid-onset IV antihypertensive',ind:'Refractory hypertensive emergency when other agents fail; ADHF when nitroglycerin inadequate',se:'Hypotension, cyanide toxicity (liver failure), thiocyanate toxicity (renal failure), ↑intracranial pressure, coronary steal, nausea, twitching',counsel:'Dose: 0.25–10 mcg/kg/min; onset SECONDS, duration 1–2 min; keep ≤2 mcg/kg/min and <24 hrs to reduce toxicity; AVOID in: ICH (↑ICP), hepatic impairment, elevated ICP, coronary artery disease/ACS',bbw:'',notes:'NitroprussidE = ESCAPE drug for refractory cases; watch CYANide (liver) and THIOcyanate (kidney) toxicity; NEVER in ICH; coronary STEAL in MI; fastest onset of all IV agents (seconds)',conf:0},
+  {id:'e31_hyd',brand:'Apresoline',generic:'hydralazine',cls:'other',subclass:'Direct peripheral arterial vasodilator; IV and oral; unpredictable PK/PD',moa:'Dilates arterioles via unclear mechanism → ↓SVR; does NOT affect venous capacitance',ind:'Pre-eclampsia/eclampsia (IV FIRST-LINE); NOT first-line for most other hypertensive emergencies',se:'Unpredictable BP drops, rebound tachycardia, flushing, headache, vomiting, aggravation of angina',counsel:'Dose: 10–20 mg IV q4–6 hr, max 40 mg; onset 10–20 min, duration 60–240 min (up to 100 hrs in slow acetylators!); in cardiac patients use β-blocker first to prevent reflex tachycardia; avoid oral hydralazine for urgency (unpredictable)',bbw:'',notes:'HydrALAzine = ALWAYS use in eclAmpsia; unpredictAble everywhere else; slow acetylators = prolonged effect up to 100 hrs; long duration makes it hard to reverse',conf:0},
+  {id:'e31_fen',brand:'Corlopam',generic:'fenoldopam',cls:'other',subclass:'Selective peripheral dopamine D1 receptor agonist; renoprotective',moa:'Activates D1 receptors → arterial vasodilation including renal and mesenteric vessels → ↓BP + preserves/increases renal blood flow',ind:'Hypertensive emergency with AKI (renoprotective); most hypertensive emergencies when renal protection desired',se:'Hypotension, tachycardia, headache, nausea, flushing, ↑intraocular pressure',counsel:'Dose: 0.1–0.3 mcg/kg/min, titrate q15 min; onset <5 min, duration 30 min; contains sodium metabisulfite — avoid in sulfite allergy; AVOID in glaucoma (↑IOP); AVOID in retinopathy (↑IOP); avoid in neurological emergencies',bbw:'',notes:'FENoldopam = FENce off kidney damage; D1 agonist = preserves renal blood flow; avoid in GLAUcoma and retinopathy (↑intraocular pressure)',conf:0},
+  {id:'e31_enal',brand:'Vasotec IV',generic:'enalaprilat',cls:'ace',subclass:'IV ACE inhibitor; only IV ACE inhibitor available; slow/unpredictable',moa:'Inhibits conversion of angiotensin I → angiotensin II (potent vasoconstrictor) → ↓BP',ind:'Acute LV heart failure (very limited role); NOT ideal for most hypertensive emergencies due to slow/unpredictable onset',se:'Hypotension (precipitous fall in high-renin states), variable/unpredictable response, hyperkalemia, renal worsening',counsel:'Dose: 1.25–5 mg IV q6 hr; onset 15–30 min; PEAK EFFECT NOT UNTIL 4 HOURS; duration up to 12 hrs; CONTRAINDICATED: AKI, hyperkalemia, eclampsia, acute MI; NOT recommended as primary agent for hypertensive emergency',bbw:'',notes:'ENalaprilat = ENough problems — peak at 4 HOURS (too slow for emergencies); CONTRAINDICATED in AKI, eclampsia, acute MI; precipitous fall in high-renin states',conf:0},
+  {id:'e31_crisis',brand:'N/A',generic:'hypertensive crisis — classification',cls:'other',subclass:'Clinical syndrome — urgency vs emergency; the most important distinction in this chapter',moa:'Failure of autoregulation + inappropriate RAAS activation → severe BP elevation → target organ ischemia; RASS → angiotensin II, norepinephrine, endothelin, ADH',ind:'SBP >180 mm Hg AND/OR DBP >120 mm Hg; CLASSIFY as urgency or emergency based on organ damage — NOT BP number alone; 5/1000 ED admissions = crisis; 2/1000 = emergency',se:'Untreated 1-year mortality >79%; 90-day readmission 37%; 90-day mortality 4.6%; highest risk: age ≥65, Black ancestry, lowest income quartile',counsel:'NEVER treat based on BP number alone — always assess for target organ damage first; check BP in BOTH arms; repeat 2–3 times 1–2 min apart; pain and anxiety → BP elevation that normalizes with treatment',bbw:'',notes:'CRISIS = Check for organ damage Right away — Is there Signs of target organ Injury? Start IV if So (emergency); oral meds if not (urgency)',conf:0},
+  {id:'e31_urg',brand:'N/A',generic:'hypertensive urgency — management',cls:'other',subclass:'Hypertensive crisis subtype — NO target organ damage; most common (60–75% of crises)',moa:'BP >180/120 mm Hg without new/worsening organ damage; usually medication nonadherence; autoregulation intact',ind:'Managed with ORAL antihypertensives only — restart omitted meds, increase doses, or add agents; gradual reduction over hours to days; NO specific BP target in ACC/AHA guidelines',se:'RISKS of aggressive lowering outweigh benefits: ischemic stroke, MI, renal ischemia; short-term MACE rate <0.5% admitted vs <0.1% sent home',counsel:'NO IV antihypertensives; NO IR nifedipine; NO oral clonidine (not guideline-recommended); NO ED referral unless organ damage develops; counsel on medication adherence at EVERY visit; 7-day follow-up appointment',bbw:'',notes:'URGENCY = don\'t URGently slam BP down; go slow with oral meds; risks of aggressive lowering OUTWEIGH benefits',conf:0},
+  {id:'e31_emerg',brand:'N/A',generic:'hypertensive emergency — management',cls:'other',subclass:'Hypertensive crisis subtype — WITH target organ damage; 25–40% of crises; ICU required',moa:'BP >180/120 + new/worsening organ damage; autoregulation overwhelmed → ischemia; progressive damage without treatment',ind:'ICU admission required; IV antihypertensive continuous infusion (preferred over intermittent boluses); organ damage TYPE determines DRUG and BP GOAL',se:'IV antihypertensives NOT proven to reduce mortality in RCTs but standard of care; risks of under-treatment > over-treatment',counsel:'BP monitoring: every 15 min during titration → every 1 hr once stable; many patients need arterial line; transition to oral when: 2 consecutive readings at goal + organ damage not worsening + GI tract safe',bbw:'',notes:'EMERGENCY = Evidence of organ damage → Must Give Emergency IV meds; transition to oral once stable; faster IV-to-oral = shorter ICU stay',conf:0},
+  {id:'e31_autoreg',brand:'N/A',generic:'autoregulation — right-shift in chronic HTN',cls:'other',subclass:'Key pathophysiology concept; explains why "normal" BP causes ischemia in chronic HTN patients',moa:'Cerebral autoregulation maintains constant blood flow at MAP 60–150 mm Hg (normotensive); chronic HTN → RIGHTWARD shift → tolerates higher BP; lowering to "normal" BP can cause ischemia; once critical point exceeded → excessive vasoconstriction → ↓perfusion → cerebral edema',ind:'Explains why max 25% BP reduction is used for most emergencies; explains why urgency is NOT treated aggressively; explains why slow acetylators (hydralazine) are dangerous',se:'Too rapid BP lowering → ischemia in brain, heart, kidneys; uncontrolled BP → cerebral edema, microhemorrhages',counsel:'Chronic HTN patients need GRADUAL BP lowering; their "normal" is higher; max 25% reduction in first hour for most emergencies; organs most at risk: brain, heart, kidneys, vasculature, eyes',bbw:'',notes:'Right shift = RISK of ischemia when BP lowered to "normal" — body adapted to high pressure; autoregulation fails when critical point exceeded',conf:0},
+  {id:'e31_aorta',brand:'N/A',generic:'aortic dissection — management',cls:'other',subclass:'Hypertensive emergency — cardiovascular; most aggressive BP AND HR goals of all emergencies',moa:'Elevated BP + HR + ventricular contraction velocity → shear stress → tears aortic intima → false lumen; β-blocker before vasodilator prevents reflex tachycardia from worsening wall stress',ind:'Goal: HR <60 bpm AND SBP ≤120 mm Hg within 20 MINUTES; Step 1 = β-blocker (esmolol preferred); Step 2 = vasodilator (nicardipine or nitroprusside) ONLY after HR controlled; Type A = surgical emergency; Type B = medical ± surgical',se:'Vasodilator before β-blocker → reflex tachycardia → worsens aortic wall stress; inadequate analgesia → pain → tachycardia → worsens dissection',counsel:'NEVER give vasodilator before β-blocker; discordant arm BPs = classic physical exam finding; adequate pain control is critical; Type A = emergent surgery; adequate analgesia reduces catecholamine surge',bbw:'',notes:'Dissection = β-BLOCKER BEFORE vasodilator; goal HR <60 AND SBP <120 within 20 min; discordant arm BP = clue on exam; Type A surgery',conf:0},
+  {id:'e31_stroke',brand:'N/A',generic:'acute ischemic stroke — BP management',cls:'other',subclass:'Hypertensive emergency — neurological; tPA candidates vs non-candidates have DIFFERENT targets',moa:'Dysfunctional autoregulation in stroke penumbra → cerebral perfusion directly dependent on BP; aggressive lowering worsens ischemia; uncontrolled BP → hemorrhagic transformation of infarct',ind:'tPA CANDIDATE: <185/110 BEFORE tPA; maintain <180/105 DURING infusion; NOT tPA candidate: lower only if BP ≥220/120 → decrease by 15% only',se:'Too low BP → worsens penumbra ischemia; too high BP → hemorrhagic conversion; ATACH-2 trial: intensive lowering → increased kidney events',counsel:'Drug of choice: nicardipine or clevidipine continuous infusion; labetalol IV boluses acceptable; AVOID sodium nitroprusside; hydralazine and enalaprilat are alternatives only; do NOT aggressively lower if not tPA candidate and BP <220/120',bbw:'',notes:'Stroke + tPA = 185/110 BEFORE → 180/105 DURING (countdown: 185→180); nicardipine preferred; NO nitroprusside in stroke',conf:0},
+  {id:'e31_ich',brand:'N/A',generic:'intracerebral hemorrhage (ICH) — BP management',cls:'other',subclass:'Hypertensive emergency — neurological; sodium nitroprusside ABSOLUTELY avoided',moa:'Risk of re-hemorrhage and hematoma expansion in acute phase; controversy over optimal target; ATACH-2 trial found no mortality benefit with intensive lowering',ind:'AHA/ASA 2015: SBP 150–220 → target SBP <140 within 60 min; SBP >220 → continuous IV infusion; ACC/AHA 2017: lowering to <140 within 6 hrs for SBP 150–220 NOT shown beneficial',se:'Sodium nitroprusside → ↑ICP (from extravasated blood); intensive lowering → ↑adverse kidney events (ATACH-2); brain at risk for ischemia with too-rapid lowering',counsel:'Preferred agents: nicardipine or clevidipine (minimize BP fluctuations); AVOID sodium nitroprusside (↑ICP); start enteral antihypertensives ASAP for long-term control; monitor for signs of ischemia during lowering',bbw:'',notes:'ICH: target <140 if SBP 150–220; NEVER nitroprusside (↑ICP); NiCARdipine preferred; debate ongoing about optimal goal',conf:0},
+  {id:'e31_adhf',brand:'N/A',generic:'acute decompensated HF (ADHF) + pulmonary edema',cls:'other',subclass:'Hypertensive emergency — cardiovascular; nitroglycerin is first-line; beta-blockers AVOIDED',moa:'Severe HTN → ↑afterload → LV cannot compensate → pulmonary edema; NTG ↓preload at low doses (venodilator) AND ↓afterload at high doses (arteriolar)',ind:'Goal: ↓25% in first hour → 160/100–110 over 2–6 hrs; NTG = drug of choice; add IV furosemide ASAP (within 60 min improves oxygenation and in-hospital mortality)',se:'β-blockers → negative inotrope → worsen cardiac output → AVOID; non-DHP CCBs (verapamil, diltiazem) → negative inotropy → AVOID',counsel:'NTG ≤60 mcg/min = venodilation (↓preload); >60 mcg/min = arterial (↓afterload); furosemide within 60 min = ↑oxygenation + ↓in-hospital mortality; nitroprusside is acceptable backup if NTG inadequate',bbw:'',notes:'ADHF = NTG + Furosemide; NO beta-blockers (make failure worse); NO non-DHP CCBs; nitroprusside backup; NTG ≤60 = vein, >60 = artery',conf:0},
+  {id:'e31_preeclamp',brand:'N/A',generic:'pre-eclampsia and eclampsia',cls:'other',subclass:'Hypertensive emergency — obstetric; hydralazine or labetalol first-line; ACEi/ARBs CONTRAINDICATED',moa:'Pro-inflammatory cytokines from placenta → uteroplacental malperfusion → systemic HTN + multi-organ dysfunction; pre-eclampsia: BP ≥140/90 ×2 readings ≥4 hrs apart after 20 wks OR ≥160/110 once + proteinuria',ind:'Goal: SBP <140 mm Hg within 1 hour; treat within 30–60 min; first-line: IV hydralazine OR IV labetalol; IR nifedipine = THIRD-LINE only; magnesium sulfate for seizure prophylaxis in severe features',se:'ACEi, ARBs, renin inhibitors, nitroprusside ALL CONTRAINDICATED in pregnancy; eclampsia = new-onset tonic-clonic seizures; Mg toxicity: ↓DTRs → respiratory depression → cardiac arrest',counsel:'Magnesium sulfate: 4–6 g IV over 15–30 min → then 1–2 g/hr for ≥24 hrs after delivery; monitor DTRs (loss = first toxicity sign), respiratory rate, urine output, serum Mg; antidote = CALCIUM GLUCONATE',bbw:'',notes:'PreEclampsia = Hydralazine or Labetalol; MagSulfate for Seizures; NO ACEi/ARB/Nitroprusside in pregnancy; Mg toxicity antidote = calcium gluconate',conf:0},
+  {id:'e31_pheo',brand:'N/A',generic:'pheochromocytoma crisis',cls:'other',subclass:'Hypertensive emergency — endocrine; alpha-blocker BEFORE beta-blocker (CRITICAL)',moa:'Adrenal/extra-adrenal tumor releases catecholamines → α1 vasoconstriction + β1 tachycardia; β-blocker before α-blocker → UNOPPOSED α1 → worse vasoconstriction → can kill the patient',ind:'Goal: SBP <140 in 1 hr; α-adrenergic blockade FIRST (phenoxybenzamine or doxazosin); β-blocker ONLY after adequate α-blockade; definitive treatment = surgical resection',se:'β-blocker BEFORE α-blocker = unopposed α1 stimulation = worsening crisis (can be fatal); same principle applies to cocaine-induced crisis',counsel:'NEVER start β-blocker first in pheochromocytoma; phenoxybenzamine = nonselective α antagonist; doxazosin = selective α1 antagonist; metyrosine = catecholamine synthesis inhibitor; paragangliomas = same management',bbw:'',notes:'Pheo = α FIRST then β — or you cause UNopposed Alpha = Unstoppable vasoconstriction; surgical resection = definitive treatment; same rule for cocaine',conf:0},
+  {id:'e31_aki',brand:'N/A',generic:'AKI — hypertensive emergency',cls:'other',subclass:'Hypertensive emergency — renal; fenoldopam preferred; enalaprilat ABSOLUTELY avoided',moa:'Chronic HTN → endothelial dysfunction in renal arteries → impaired autoregulation → intraglomerular pressure uncontrolled during BP crisis → acute renal ischemia',ind:'Goal: ↓25% in first hour → 160/100–110 over 2–6 hrs; first-line: DHP CCBs (nicardipine, clevidipine); alternative: fenoldopam (renoprotective — preserves renal blood flow, may reduce renal replacement therapy need)',se:'Enalaprilat → worsens AKI → ABSOLUTELY AVOID; sodium nitroprusside → thiocyanate toxicity (renal clearance); labetalol = more BP variation than nicardipine (less preferred)',counsel:'Monitor serum creatinine, urinalysis (hematuria, proteinuria); fenoldopam = D1 agonist = dilates renal vasculature; enalaprilat + high-renin state AKI = precipitous fall',bbw:'',notes:'AKI + HTN = DHP CCBs first; FENoldopam PROTECTS kidneys; NEVER enalaprilat (worsens AKI); thiocyanate accumulates with nitroprusside in renal failure',conf:0},
+  {id:'e31_retino',brand:'N/A',generic:'acute retinopathy — hypertensive emergency',cls:'other',subclass:'Hypertensive emergency — ocular; fenoldopam AVOIDED due to ↑intraocular pressure',moa:'Severe BP elevation → retinal hemorrhages (flame, blot, dot), exudates, papilledema due to ↑ICP → rapid progressive vision loss',ind:'Goal: ↓25% in first hour → 160/100–110 over 2–6 hrs; most IV antihypertensives acceptable; fenoldopam = AVOID',se:'Fenoldopam → ↑intraocular pressure → AVOID in retinopathy; premature aggressive lowering → ischemia',counsel:'Fundoscopic exam should be performed on ALL hypertensive crisis patients; findings: arteriolar narrowing, flame/blot/dot hemorrhages, exudates, papilledema; avoid fenoldopam',bbw:'',notes:'Retinopathy = most agents OK; AVOID FENoldopam (↑intraocular pressure); always do fundoscopic exam in hypertensive crisis',conf:0},
+  {id:'e31_cheese',brand:'N/A',generic:'tyramine + MAO inhibitor (cheese effect)',cls:'other',subclass:'Drug-food interaction causing hypertensive crisis; classic NAPLEX high-yield interaction',moa:'MAO-A metabolizes tyramine in gut wall; MAO inhibitor blocks this → tyramine absorbed systemically → converted to norepinephrine → severe acute BP elevation',ind:'Affects: selegiline, phenelzine, tranylcypromine, isocarboxazid (MAO inhibitors); tyramine-rich foods: aged cheeses, fermented foods, aged/fermented meats, tap/unpasteurized beer, pickled herring',se:'Severe acute hypertension that can cause full hypertensive emergency',counsel:'Counsel ALL patients on MAO inhibitors about strict dietary restrictions; avoid supplements; also avoid other sympathomimetics; ask about OTC decongestants (phenylephrine, pseudoephedrine)',bbw:'',notes:'Cheese Effect = Cheese + MAOi → No MAO to block tyramine → NorEpi surge → BP spike; classic NAPLEX drug-food interaction — counsel dietary restrictions',conf:0},
+  {id:'e31_noadh',brand:'N/A',generic:'medication nonadherence — #1 cause of crisis',cls:'other',subclass:'Most common modifiable risk factor for hypertensive crisis; clonidine/β-blocker withdrawal = rebound crisis',moa:'Missing antihypertensive doses → loss of BP control; clonidine withdrawal → rebound catecholamine surge; β-blocker withdrawal → reflex tachycardia + HTN',ind:'Most common SINGLE cause of hypertensive crisis; also: cocaine/amphetamines, NSAIDs, sympathomimetics, drug-drug interactions, withdrawal syndromes (alcohol, opioids)',se:'Progressive target organ damage; death if untreated; 90-day readmission rate 37% = largely preventable',counsel:'Use generics (↓cost barrier); fixed-dose combinations (↓pill burden); patient education on daily adherence; scheduled regular follow-up; NSAIDs → ↑BP (drug-disease interaction); NEVER stop clonidine or β-blockers abruptly — taper',bbw:'',notes:'Nonadherence = #1 cause; clonidine + β-blocker withdrawal = rebound crisis; NEVER stop abruptly; NSAIDs worsen BP control; pharmacist counseling at every fill',conf:0},
+  {id:'e31_irnif',brand:'Procardia IR (AVOID in crisis)',generic:'IR nifedipine — NEVER USE in crisis',cls:'ccb',subclass:'DHP CCB — oral IR formulation CONTRAINDICATED in any hypertensive crisis scenario',moa:'Rapid unpredictable absorption → precipitous profound BP drop → reflex tachycardia → myocardial ischemia even at low doses; no role in acute BP management',ind:'ABSOLUTELY NO INDICATION in hypertensive crisis — oral or sublingual IR nifedipine is contraindicated',se:'Precipitous BP drop, myocardial ischemia (even at low doses), reflex tachycardia, unpredictable pharmacodynamics, cardiac events',counsel:'Extended-release nifedipine (XR) is acceptable for chronic HTN management; ONLY the IR formulation is contraindicated; historically misused in older literature — do NOT use',bbw:'',notes:'IR Nifedipine = Immediately Reckless — causes MI even at LOW doses; XR is fine for chronic HTN, IR is NOT; classic NAPLEX "avoid" drug',conf:0},
+  {id:'e31_mag',brand:'N/A',generic:'magnesium sulfate — seizure prophylaxis',cls:'other',subclass:'Electrolyte/mineral; seizure prophylaxis in pre-eclampsia with severe features; NOT an antihypertensive',moa:'Competes with calcium at neuromuscular junction → anticonvulsant effect; mechanism in eclampsia prevention not fully defined but highly effective',ind:'Pre-eclampsia with SEVERE FEATURES → seizure prophylaxis; eclampsia → DRUG OF CHOICE; NOT an antihypertensive (does not significantly lower BP)',se:'Toxicity progression: ↓DTRs (FIRST sign) → respiratory depression → cardiac arrest; flushing, nausea; requires close monitoring',counsel:'Dose: 4–6 g IV bolus over 15–30 min → then 1–2 g/hr continuous for ≥24 hrs AFTER delivery; monitor: DTRs (loss = toxicity), respiratory rate (≥12/min), urine output (≥25 mL/hr), serum Mg levels; antidote = CALCIUM GLUCONATE',bbw:'',notes:'Mg for PreE seizures: 4–6g bolus → 1–2g/hr; FIRST lose reflexes THEN stop breathing (toxicity); antidote = calcium gluconate; NOT an antihypertensive',conf:0},
+  {id:'e31_target',brand:'N/A',generic:'target organ damage — assessment',cls:'other',subclass:'Clinical assessment — systematic top-down evaluation; fundoscopic exam required on every patient',moa:'Autoregulation failure → ischemia + RAAS upregulation → angiotensin II, norepinephrine, endothelin, ADH → vasoconstriction → endothelial damage → platelet aggregation → progressive organ injury',ind:'Brain: ischemic/hemorrhagic stroke, encephalopathy, cerebral edema; Eyes: papilledema, retinal hemorrhage; Heart: acute HF, MI; Vasculature: aortic dissection, aneurysm; Kidney: acute kidney injury; Other: pre-eclampsia/eclampsia',se:'Progressive ischemia, fibrosis, organ failure; untreated 1-year mortality >79%',counsel:'Systematic TOP-DOWN exam: neuro (focal deficits, encephalopathy) → fundoscopic exam → cardiac (ECG, echo, CXR) → pulmonary (O2 sat) → abdominal (aortic aneurysm) → renal (BMP, UA); labs: electrolytes, SCr, BUN, CBC, troponins, tox screen, pregnancy test',bbw:'',notes:'BRAIN-EYE-HEART-VESSEL-KIDNEY = organs at risk; TOP-DOWN systematic exam; fundoscopic exam on EVERY patient; organ type = drug selection',conf:0},
+  {id:'e31_dosing',brand:'N/A',generic:'IV antihypertensives — dosing & onset reference',cls:'other',subclass:'Pharmacotherapy quick reference; onset ranking fastest to slowest',moa:'All target BP reduction via different mechanisms; continuous infusions preferred over intermittent boluses for true hypertensive emergencies',ind:'Onset ranking (fastest to slowest): Nitroprusside (seconds) → Clevidipine/Esmolol (1–2 min) → Nitroglycerin (2–5 min) → Nicardipine/Labetalol (5–10 min) → Hydralazine (10–20 min) → Fenoldopam (<5 min) → Enalaprilat (15–30 min; PEAK 4 hrs)',se:'Universal risk: hypotension; continuous infusions prevent BP variability vs. intermittent dosing',counsel:'Clevidipine 1–2→32 mg/hr; Esmolol 50–100 mcg/kg/min; Fenoldopam 0.1–0.3 mcg/kg/min; Hydralazine 10–20 mg IV q4–6hr; Labetalol 10–20 mg bolus→0.5–2 mg/min; Nicardipine 2.5–5 mg/hr; NTG 5–200 mcg/min; Nitroprusside 0.25–10 mcg/kg/min; Enalaprilat 1.25–5 mg q6hr',bbw:'',notes:'FASTEST: Nitroprusside (seconds); continuous infusions PREFERRED; Enalaprilat is SLOWEST (peak 4 hrs) — not ideal for emergency; know onset times for exam',conf:0}
+];
+
+const SEED_E31_GUIDE = {
+  id:'e31_guide',
+  title:'Chapter e31: Acute Hypertensive Crisis',
+  content:`# 🧠 Chapter e31: Acute Hypertensive Crisis
+*DiPiro's Pharmacotherapy 12th Ed*
+
+---
+
+## ⚡ 30-Second Version
+- **Hypertensive crisis** = SBP >180 or DBP >120 mm Hg; classified as **urgency** (no organ damage) or **emergency** (organ damage present)
+- **Emergency** → ICU + IV antihypertensives; **Urgency** → restart/adjust oral meds, NO aggressive lowering
+- Drug choice depends on which organ is damaged — know the compelling indications table cold
+- Most common cause = **medication nonadherence**
+- Untreated 1-year mortality **>79%**
+
+---
+
+## 📊 Urgency vs Emergency
+
+| Feature | Hypertensive Urgency | Hypertensive Emergency |
+|---|---|---|
+| BP | >180/120 mm Hg | >180/120 mm Hg |
+| Target organ damage | ❌ None | ✅ Present (new/worsening) |
+| Setting | Outpatient/ED | ICU admission |
+| Route | Oral | IV infusion (continuous preferred) |
+| BP lowering speed | Gradual (hours to days) | Guided by organ damage type |
+| IV antihypertensives | ❌ NOT indicated | ✅ Standard of care |
+
+---
+
+## 💊 IV Antihypertensives — Drug by Drug
+
+**Clevidipine** (Cleviprex) — DHP CCB | Onset 2–4 min | Duration 5–15 min | Max 32 mg/hr
+- Fastest onset/offset DHP CCB; blocks L-type Ca2+ channels → arteriolar vasodilation
+- ⚠️ Hypertriglyceridemia (lipid emulsion) — change IV line q12h
+- ❌ Soy/egg allergy, defective lipid metabolism, severe aortic stenosis
+
+**Nicardipine** (Cardene IV) — DHP CCB | Onset 5–10 min | Duration 15–30 min
+- Crosses blood-brain barrier → useful for neurological emergencies
+- ⚠️ Monitor for volume overload (~2L fluid/24hr at high doses)
+
+**Labetalol** (Trandate) — Mixed α1/β blocker (7:1 β:α) | Onset 5–10 min | Duration 180–360 min
+- ❌ Avoid: Acute HF, severe bradycardia, heart block, reactive airway disease
+- Longer duration = harder to titrate than nicardipine
+
+**Esmolol** (Brevibloc) — Selective β1 | Onset 1–2 min | Duration 10–20 min
+- ⚠️ Must combine with vasodilator (cannot lower BP adequately alone)
+- First-line for aortic dissection rate control
+
+**Nitroglycerin** (IV) | Onset 2–5 min | Duration 5–10 min
+- ≤60 mcg/min = venodilator (↓preload); >60 mcg/min = arteriolar (↓afterload)
+- ❌ Contraindicated: PDE-5 inhibitors (sildenafil 24hr, tadalafil 48hr, avanafil 12hr washout)
+- ⚠️ Tachyphylaxis — do NOT use >24–48 hrs
+
+**Sodium Nitroprusside** (Nipride) | Onset SECONDS | Duration 1–2 min
+- Releases NO + cyanide → potent arterial AND venous dilation
+- ⚠️ Cyanide toxicity (liver failure) | Thiocyanate toxicity (renal failure)
+- ❌ Avoid in ICH (↑ICP), coronary steal in MI
+- Fastest onset of ALL IV antihypertensives
+
+**Hydralazine** (Apresoline) | Onset 10–20 min | Duration 60–240 min (up to 100 hrs!)
+- First-line for **eclampsia/pre-eclampsia** only
+- ❌ NOT first-line for most emergencies — unpredictable
+
+**Fenoldopam** (Corlopam) — D1 agonist | Onset <5 min | Duration 30 min
+- Preserves renal blood flow → best for AKI
+- ❌ Avoid: glaucoma (↑IOP), retinopathy (↑IOP)
+
+**Enalaprilat** (Vasotec IV) — IV ACE inhibitor | Onset 15–30 min | PEAK 4 HOURS
+- ❌ Contraindicated: AKI, hyperkalemia, eclampsia, acute MI
+- SLOWEST onset — NOT ideal for emergencies
+
+---
+
+## 📊 Compelling Indications — BP Goals + Drug Selection
+
+| Target Organ | BP Goal | Preferred Drug(s) | AVOID |
+|---|---|---|---|
+| **Acute HF/Pulmonary Edema** | ↓25% in 1hr → 160/100–110 over 2–6hrs | **Nitroglycerin** ± nitroprusside | β-blockers, non-DHP CCBs |
+| **Aortic Dissection** | HR <60 AND SBP ≤120 within **20 min** | **β-blocker FIRST** (esmolol/labetalol) then vasodilator | Vasodilator before β-blocker |
+| **Ischemic Stroke (tPA)** | <185/110 before tPA; <180/105 DURING | Nicardipine, clevidipine, labetalol | Sodium nitroprusside |
+| **ICH** | SBP 150–220 → <140 in 60 min | Nicardipine, clevidipine, labetalol | Sodium nitroprusside (↑ICP) |
+| **ACS** | ↓25% in 1hr | Nitroglycerin, esmolol, labetalol | Nitroprusside (coronary steal) |
+| **Acute Kidney Injury** | ↓25% in 1hr | DHP CCBs, fenoldopam | **Enalaprilat** (worsens AKI) |
+| **Pre-eclampsia/Eclampsia** | SBP <140 in 1hr | **Hydralazine, labetalol** | ACEi, ARBs, nitroprusside |
+| **Pheochromocytoma** | SBP <140 in 1hr | **α-blocker FIRST** then β-blocker | β-blocker before α-blocker |
+| **Hypertensive Encephalopathy** | ↓25% in 1hr | Nicardipine, clevidipine | — |
+| **Retinopathy** | ↓25% in 1hr | Most IV agents OK | **Fenoldopam** (↑IOP) |
+
+---
+
+## 🚨 Critical DON'Ts
+- ❌ **NEVER** give IR nifedipine — precipitous BP drop → MI even at low doses
+- ❌ **NEVER** give β-blocker before α-blocker in pheochromocytoma (unopposed α = worse crisis)
+- ❌ **NEVER** use sodium nitroprusside in ICH (↑ICP)
+- ❌ **NEVER** use enalaprilat in AKI or eclampsia
+- ❌ **NEVER** aggressively lower BP in hypertensive urgency
+- ❌ **NEVER** combine nitroglycerin with PDE-5 inhibitors
+- ❌ **NEVER** use β-blockers in ADHF (negative inotrope)
+- ❌ **NEVER** use vasodilator before β-blocker in aortic dissection
+- ❌ Oral clonidine NOT recommended for urgency — unpredictable
+
+---
+
+## 🔑 Top Must-Knows
+1. Emergency vs urgency = organ damage presence — NOT just the BP number
+2. Chronic HTN → autoregulation curve shifts RIGHT → aggressive lowering causes ischemia
+3. Most common cause = medication nonadherence
+4. Aortic dissection = β-blocker FIRST; goal HR <60 AND SBP <120 within 20 min
+5. Ischemic stroke + tPA: <185/110 BEFORE, <180/105 DURING infusion
+6. Pre-eclampsia = hydralazine or labetalol; add magnesium sulfate for seizure prophylaxis
+7. Nitroglycerin = first-line for ADHF (venodilator at low doses)
+8. Nitroprusside = avoid in ICH, MI; cyanide toxicity in liver failure
+9. Fenoldopam = good for AKI (renoprotective), avoid in glaucoma and retinopathy
+10. Clevidipine = fastest onset/offset DHP CCB; change IV line q12h
+
+---
+
+## ⚡ Rapid Fire Review
+
+**Q: What BP defines hypertensive crisis?** → SBP >180 OR DBP >120 mm Hg
+
+**Q: What differentiates urgency from emergency?** → Presence of new/worsening target organ damage
+
+**Q: Most common cause?** → Medication nonadherence
+
+**Q: First-line drug for aortic dissection?** → β-blocker (esmolol or labetalol) BEFORE any vasodilator
+
+**Q: BP goal before giving tPA?** → <185/110 before; <180/105 during infusion
+
+**Q: What is the "cheese effect"?** → Tyramine + MAO inhibitor → norepinephrine surge → hypertensive crisis
+
+**Q: Why avoid IR nifedipine?** → Unpredictable precipitous BP drop → myocardial ischemia
+
+**Q: Why avoid β-blocker before α-blocker in pheo?** → Unopposed α1 → worsening vasoconstriction
+
+**Q: Unique toxicity of sodium nitroprusside?** → Cyanide (liver failure) and thiocyanate (renal failure)
+
+**Q: BP monitoring frequency during IV titration?** → Every 15 min while titrating; every 1 hr once stable
+
+**Q: Drug for seizure prophylaxis in pre-eclampsia?** → Magnesium sulfate (4–6 g bolus → 1–2 g/hr ≥24hrs after delivery)
+
+**Q: Why does chronic HTN cause ischemia with "normal" BP?** → Right-shifted autoregulation curve — body adapted to high pressures
+
+---
+
+## 📝 Self-Assessment Q&A
+
+### Scenario 1 (Q1–3): 72F, SOB, BP 234/116, bilateral hazy infiltrates on CXR. PMH: CAD, HF, HTN. Salty BBQ meal.
+
+**Q1: Classify?** → **D. Hypertensive emergency** — BP >180/120 + target organ damage (acute HF = organ damage)
+
+**Q2: BP target?** → **A. 25% reduction in first hour → 160/100–110 over 2–6 hrs** — minimizes ischemic complications while alleviating HF
+
+**Q3: Best medication (+ IV furosemide)?** → **D. Nitroglycerin 10 mcg/min IV** — vasodilation + diuresis = ↓pulmonary edema; avoid labetalol (negative inotrope in HF)
+
+---
+
+### Scenario 2 (Q4–6): 68M, slurred speech, facial droop, BP 204/96. Ischemic stroke, tPA candidate.
+
+**Q4: BP target?** → **B. <180/105 mm Hg** — tPA candidates need <185/110 before and <180/105 DURING to minimize hemorrhagic conversion
+
+**Q5: Most appropriate antihypertensive?** → **C. Nicardipine 5 mg/hr IV** — predictable PK/PD, easily titratable; preferred in neuro emergencies
+
+**Q6: Risk of rapid BP reduction?** → **A. Cerebral ischemia** — stroke penumbra loses autoregulation; too low BP = worse ischemia
+
+---
+
+### Scenario 3 (Q7–9): 45M, asymptomatic, BP 204/120, ran out of medications 4 days ago.
+
+**Q7: Classify?** → **C. Hypertensive urgency** — BP >180/120 confirmed but asymptomatic with NO organ damage
+
+**Q8: Best management?** → **D. Reinitiate home antihypertensives** — urgency = restart oral meds; IV NOT needed
+
+**Q9: Most likely cause?** → **B. Interruption of home BP medication** — ran out 4 days ago = nonadherence; renew and counsel
+
+---
+
+### Scenario 4 (Q10–12): 82M, tearing chest/back pain, BP 182/90, HR 96. CT = Type B aortic dissection.
+
+**Q10: Which medication first?** → **B. Esmolol** — β-blocker FIRST in aortic dissection; must control rate before vasodilator
+
+**Q11: Clinical goals?** → **C. SBP <120 mm Hg AND HR <60 bpm** — both required within 20 minutes for aortic dissection
+
+**Q12: Characteristic exam finding?** → **A. Discordant BP readings on opposite arms** — dissection compresses arterial branches
+
+---
+
+### Scenario 5 (Q13–15): 53F, BP 194/112, HR 62. On NSAIDs for back pain. Nifedipine XR, HCTZ, valsartan (sub-optimal doses).
+
+**Q13: Autoregulation alteration?** → **A. Shifted to the RIGHT → increased risk of tissue ischemia with acute BP lowering** — chronic HTN adapts curve rightward
+
+**Q14: Best pharmacologic recommendation?** → **D. Increase the dose of nifedipine** — optimize existing oral meds first; not at max dose; IV NOT appropriate for urgency
+
+**Q15: Best counseling point?** → **B. Avoid NSAIDs and certain herbal supplements** — NSAIDs cause BP elevation; this patient is actively taking ibuprofen`,
+  updated: Date.now()
+};
+
+function seedChapter(chapterCards, chapterGuide) {
+  // Called once on first load if seed key not found
+  const already = cards.some(c => c.id === chapterCards[0].id);
+  if (!already) {
+    chapterCards.forEach(card => {
+      if (!cards.find(c => c.id === card.id)) cards.push(card);
+    });
+  }
+  const guideExists = guides.some(g => g.id === chapterGuide.id);
+  if (!guideExists) guides.push(chapterGuide);
+}
+
+// ─────────────────────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────────────────────
+load();
+// Seed Chapter e31 on first run (checks by card ID)
+seedChapter(SEED_E31_CARDS, SEED_E31_GUIDE);
+save();
+navigate('dashboard');
+
+window.addEventListener('firebase-ready', () => {
+  if(window._db) loadFromFirebase();
+  checkFirebaseStatus();
+});
+
+// keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if(e.key==='Escape') {
+    document.querySelectorAll('.modal-overlay:not(.hidden)').forEach(m=>m.classList.add('hidden'));
+  }
+  // In active session — 1/2/3 to rate
+  if(!document.getElementById('activeSession').classList.contains('hidden') && _sessionMode!=='mc') {
+    const key = parseInt(e.key);
+    if([1,2,3].includes(key)) {
+      const c = _sessionCards[_sessionIdx];
+      if(c) rateAndNext(c.id, key);
+    }
+  }
+});
+</script>
+</body>
+</html>
